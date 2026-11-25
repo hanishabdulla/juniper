@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .output/
+.vercel/
 .vinxi/
 .nitro/
 .convex/
@@ -13,4 +14,3 @@ data/
 *.log
 .DS_Store
 src/routeTree.gen.ts
-convex/_generated/
