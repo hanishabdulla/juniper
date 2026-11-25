@@ -13,6 +13,7 @@ import {
 import { useState } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { useSessionToken } from '~/components/AuthGate'
 import {
   formatBytes,
   formatDateShort,
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/library')({
 })
 
 function LibraryPage() {
+  const sessionToken = useSessionToken()
   const [query, setQuery] = useState('')
   const [moduleFilter, setModuleFilter] = useState<string>('')
   const [browseTab, setBrowseTab] = useState<'transcripts' | 'materials'>(
@@ -34,10 +36,13 @@ function LibraryPage() {
   const typedModuleId = moduleFilter ? (moduleFilter as Id<'modules'>) : undefined
   const isSearching = query.trim().length >= 2
 
-  const { data: modules } = useQuery(convexQuery(api.modules.list, {}))
+  const { data: modules } = useQuery(
+    convexQuery(api.modules.list, { sessionToken }),
+  )
 
   const { data: lectureHits } = useQuery({
     ...convexQuery(api.lectures.search, {
+      sessionToken,
       query: query.trim(),
       moduleId: typedModuleId,
     }),
@@ -46,6 +51,7 @@ function LibraryPage() {
 
   const { data: materialHits } = useQuery({
     ...convexQuery(api.materials.search, {
+      sessionToken,
       query: query.trim(),
       moduleId: typedModuleId,
     }),
@@ -53,12 +59,12 @@ function LibraryPage() {
   })
 
   const { data: allLectures } = useQuery({
-    ...convexQuery(api.lectures.list, { moduleId: typedModuleId }),
+    ...convexQuery(api.lectures.list, { sessionToken, moduleId: typedModuleId }),
     enabled: !isSearching,
   })
 
   const { data: allMaterials } = useQuery({
-    ...convexQuery(api.materials.list, { moduleId: typedModuleId }),
+    ...convexQuery(api.materials.list, { sessionToken, moduleId: typedModuleId }),
     enabled: !isSearching,
   })
 

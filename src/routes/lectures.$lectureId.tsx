@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { useSessionToken } from '~/components/AuthGate'
 import { UploadMaterialModal } from '~/components/Modals'
 import {
   formatBytes,
@@ -49,9 +50,10 @@ function highlightMatch(text: string, query: string): ReactNode {
 function LectureReaderPage() {
   const { lectureId } = Route.useParams()
   const typedId = lectureId as Id<'lectures'>
+  const sessionToken = useSessionToken()
 
   const { data: lecture, isPending } = useQuery(
-    convexQuery(api.lectures.get, { id: typedId }),
+    convexQuery(api.lectures.get, { sessionToken, id: typedId }),
   )
 
   const updateNotes = useMutation(api.lectures.updateNotes)
@@ -86,7 +88,7 @@ function LectureReaderPage() {
   async function handleSaveNotes() {
     setSavingNotes(true)
     try {
-      await updateNotes({ id: typedId, notes: notesDraft })
+      await updateNotes({ sessionToken, id: typedId, notes: notesDraft })
       setNotesSynced(true)
     } finally {
       setSavingNotes(false)
@@ -98,6 +100,7 @@ function LectureReaderPage() {
     const raw = await file.text()
     const parsed = parseTranscript(raw, file.name)
     await updateTranscript({
+      sessionToken,
       id: typedId,
       transcriptText: parsed.plainText,
       transcriptSegments: parsed.segments,

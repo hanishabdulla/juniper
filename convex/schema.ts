@@ -198,4 +198,10 @@ export default defineSchema({
     lastError: v.optional(v.string()),
     updatedAt: v.number(),
   }),
+
+  sessions: defineTable({
+    tokenHash: v.string(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  }).index('by_token_hash', ['tokenHash']),
 })

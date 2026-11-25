@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '@convex/_generated/api'
+import { useSessionToken } from '~/components/AuthGate'
 import { AddDeadlineModal } from '~/components/Modals'
 import { formatDateTimeShort, formatRelativeDue } from '~/lib/format'
 import { parseIcalDeadlines } from '~/lib/parsers'
@@ -23,10 +24,13 @@ export const Route = createFileRoute('/planner')({
 })
 
 function PlannerPage() {
+  const sessionToken = useSessionToken()
   const { data: deadlines, isPending } = useQuery(
-    convexQuery(api.deadlines.list, {}),
+    convexQuery(api.deadlines.list, { sessionToken }),
   )
-  const { data: modules } = useQuery(convexQuery(api.modules.list, {}))
+  const { data: modules } = useQuery(
+    convexQuery(api.modules.list, { sessionToken }),
+  )
 
   const cycleStatus = useMutation(api.deadlines.cycleStatus)
   const removeDeadline = useMutation(api.deadlines.remove)
@@ -74,7 +78,7 @@ function PlannerPage() {
       setIcalNotice('No calendar events found in that .ics file.')
       return
     }
-    const res = await importBulk({ items: parsed })
+    const res = await importBulk({ sessionToken, items: parsed })
     setIcalNotice(`Imported ${res.imported} deadlines from ${file.name}.`)
   }
 
@@ -200,7 +204,7 @@ function PlannerPage() {
                       <div className="flex items-start gap-3.5 min-w-0">
                         <button
                           type="button"
-                          onClick={() => cycleStatus({ id: d._id })}
+                          onClick={() => cycleStatus({ sessionToken, id: d._id })}
                           title="Click to cycle status: To do → In progress → Done"
                           className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)] shrink-0"
                         >
@@ -278,7 +282,7 @@ function PlannerPage() {
 
                         <button
                           type="button"
-                          onClick={() => removeDeadline({ id: d._id })}
+                          onClick={() => removeDeadline({ sessionToken, id: d._id })}
                           className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-error-container)] hover:text-[var(--md-on-error-container)] transition-colors"
                           title="Delete deadline"
                         >

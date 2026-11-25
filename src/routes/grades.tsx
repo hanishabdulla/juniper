@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '@convex/_generated/api'
+import { useSessionToken } from '~/components/AuthGate'
 
 export const Route = createFileRoute('/grades')({
   component: GradesPage,
@@ -26,7 +27,10 @@ function percentBadgeStyle(pct?: number): string {
 }
 
 function GradesPage() {
-  const { data, isPending } = useQuery(convexQuery(api.grades.list, {}))
+  const sessionToken = useSessionToken()
+  const { data, isPending } = useQuery(
+    convexQuery(api.grades.list, { sessionToken }),
+  )
 
   const [filter, setFilter] = useState<'graded' | 'all' | 'pending'>('graded')
   const [moduleFilter, setModuleFilter] = useState<string>('all')

@@ -22,6 +22,7 @@ import {
 import { useState } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { useSessionToken } from '~/components/AuthGate'
 import {
   AddDeadlineModal,
   AddLectureModal,
@@ -41,13 +42,16 @@ export const Route = createFileRoute('/modules/$moduleId')({
 function ModuleDetailPage() {
   const { moduleId } = Route.useParams()
   const typedId = moduleId as Id<'modules'>
+  const sessionToken = useSessionToken()
 
   const { data: mod, isPending } = useQuery(
-    convexQuery(api.modules.get, { id: typedId }),
+    convexQuery(api.modules.get, { sessionToken, id: typedId }),
   )
-  const { data: allModules } = useQuery(convexQuery(api.modules.list, {}))
+  const { data: allModules } = useQuery(
+    convexQuery(api.modules.list, { sessionToken }),
+  )
   const { data: contextMarkdown } = useQuery(
-    convexQuery(api.modules.exportContext, { id: typedId }),
+    convexQuery(api.modules.exportContext, { sessionToken, id: typedId }),
   )
 
   const cycleDeadline = useMutation(api.deadlines.cycleStatus)
@@ -363,7 +367,7 @@ function ModuleDetailPage() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => removeMaterial({ id: m._id })}
+                      onClick={() => removeMaterial({ sessionToken, id: m._id })}
                       className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-error-container)] hover:text-[var(--md-on-error-container)] transition-colors"
                       title="Delete material"
                     >
@@ -467,7 +471,7 @@ function ModuleDetailPage() {
                     <div className="flex items-start gap-3">
                       <button
                         type="button"
-                        onClick={() => cycleDeadline({ id: d._id })}
+                        onClick={() => cycleDeadline({ sessionToken, id: d._id })}
                         className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)]"
                       >
                         {d.status === 'done' ? (
@@ -539,7 +543,13 @@ function ModuleDetailPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => markAnnRead({ id: a._id, isRead: !a.isRead })}
+                    onClick={() =>
+                      markAnnRead({
+                        sessionToken,
+                        id: a._id,
+                        isRead: !a.isRead,
+                      })
+                    }
                     className="md-btn-text px-3 py-1 text-xs"
                   >
                     {a.isRead ? 'Mark unread' : 'Mark read'}

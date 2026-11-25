@@ -1,10 +1,13 @@
+import { v } from 'convex/values'
 import { mutation } from './_generated/server'
+import { requireAuth } from './auth'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const seedLeedsDemo = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const existing = await ctx.db.query('modules').first()
     if (existing) {
       return { seeded: false, reason: 'Workspace already has modules' }
@@ -403,8 +406,9 @@ export const seedLeedsDemo = mutation({
 })
 
 export const clearAll = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const tables = [
       'grades',
       'announcements',

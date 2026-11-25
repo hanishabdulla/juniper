@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@convex/_generated/api'
+import { useSessionToken } from '~/components/AuthGate'
 import { AddDeadlineModal, CreateModuleModal } from '~/components/Modals'
 import {
   formatDateShort,
@@ -30,15 +31,18 @@ export const Route = createFileRoute('/')({
 })
 
 function OverviewPage() {
+  const sessionToken = useSessionToken()
   const { data: modules, isPending: modsLoading } = useQuery(
-    convexQuery(api.modules.list, {}),
+    convexQuery(api.modules.list, { sessionToken }),
   )
   const { data: lectures } = useQuery(
-    convexQuery(api.lectures.list, { limit: 6 }),
+    convexQuery(api.lectures.list, { sessionToken, limit: 6 }),
   )
-  const { data: deadlines } = useQuery(convexQuery(api.deadlines.list, {}))
+  const { data: deadlines } = useQuery(
+    convexQuery(api.deadlines.list, { sessionToken }),
+  )
   const { data: announcements } = useQuery(
-    convexQuery(api.announcements.list, { limit: 5 }),
+    convexQuery(api.announcements.list, { sessionToken, limit: 5 }),
   )
 
   const cycleDeadline = useMutation(api.deadlines.cycleStatus)
@@ -62,7 +66,7 @@ function OverviewPage() {
   async function handleSeed() {
     setSeeding(true)
     try {
-      await seedDemo({})
+      await seedDemo({ sessionToken })
     } finally {
       setSeeding(false)
     }
@@ -370,7 +374,7 @@ function OverviewPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => cycleDeadline({ id: d._id })}
+                        onClick={() => cycleDeadline({ sessionToken, id: d._id })}
                         title={`Status: ${d.status} (click to advance)`}
                         className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)] transition-colors shrink-0"
                       >
@@ -441,7 +445,11 @@ function OverviewPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          markAnnRead({ id: a._id, isRead: !a.isRead })
+                          markAnnRead({
+                            sessionToken,
+                            id: a._id,
+                            isRead: !a.isRead,
+                          })
                         }
                         className="text-[11px] font-medium text-[var(--md-primary)] hover:underline inline-flex items-center gap-1"
                       >

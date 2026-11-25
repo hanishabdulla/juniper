@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@convex/_generated/api'
+import { useSessionToken } from '~/components/AuthGate'
 import { formatDateTimeShort } from '~/lib/format'
 
 export const Route = createFileRoute('/sync')({
@@ -70,11 +71,16 @@ function CommandRow({
 }
 
 function SyncHubPage() {
-  const { data: runs } = useQuery(convexQuery(api.sync.listRuns, { limit: 15 }))
-  const { data: fullContext } = useQuery(
-    convexQuery(api.sync.getFullContextMarkdown, {}),
+  const sessionToken = useSessionToken()
+  const { data: runs } = useQuery(
+    convexQuery(api.sync.listRuns, { sessionToken, limit: 15 }),
   )
-  const { data: kernelStatus } = useQuery(convexQuery(api.kernel.getWorker, {}))
+  const { data: fullContext } = useQuery(
+    convexQuery(api.sync.getFullContextMarkdown, { sessionToken }),
+  )
+  const { data: kernelStatus } = useQuery(
+    convexQuery(api.kernel.getWorker, { sessionToken }),
+  )
 
   const seedDemo = useMutation(api.seed.seedLeedsDemo)
   const clearAll = useMutation(api.seed.clearAll)
@@ -248,7 +254,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 onClick={async () => {
                   setBusy('seed')
                   try {
-                    await seedDemo({})
+                    await seedDemo({ sessionToken })
                   } finally {
                     setBusy(null)
                   }
@@ -271,7 +277,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                   }
                   setBusy('clear')
                   try {
-                    await clearAll({})
+                    await clearAll({ sessionToken })
                   } finally {
                     setBusy(null)
                   }
@@ -319,7 +325,10 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 aria-checked={worker?.autoSyncEnabled ?? true}
                 data-checked={worker?.autoSyncEnabled ?? true}
                 onClick={() =>
-                  setAutoSync({ enabled: !(worker?.autoSyncEnabled ?? true) })
+                  setAutoSync({
+                    sessionToken,
+                    enabled: !(worker?.autoSyncEnabled ?? true),
+                  })
                 }
                 className="md-switch"
               >
@@ -351,7 +360,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                   onClick={() =>
                     runCloudAction(
                       'finish-login',
-                      () => finishCloudLogin({}),
+                      () => finishCloudLogin({ sessionToken }),
                       'Saved Leeds Chrome profile to Kernel.',
                     )
                   }
@@ -389,7 +398,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
               type="button"
               disabled={busy !== null}
               onClick={() =>
-                runCloudAction('cloud-login', () => startCloudLogin({}), 'Cloud browser opened.')
+                runCloudAction('cloud-login', () => startCloudLogin({ sessionToken }), 'Cloud browser opened.')
               }
               className="md-btn-tonal px-4 py-2 text-xs inline-flex items-center gap-1.5"
             >
@@ -400,7 +409,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
               type="button"
               disabled={busy !== null}
               onClick={() =>
-                runCloudAction('cloud-sync', () => triggerCloudSync({}), 'Kernel sync complete.')
+                runCloudAction('cloud-sync', () => triggerCloudSync({ sessionToken }), 'Kernel sync complete.')
               }
               className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5"
             >
@@ -412,7 +421,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 type="button"
                 disabled={busy !== null}
                 onClick={() =>
-                  runCloudAction('cancel-login', () => cancelCloudLogin({}), 'Session closed.')
+                  runCloudAction('cancel-login', () => cancelCloudLogin({ sessionToken }), 'Session closed.')
                 }
                 className="md-btn-outlined px-4 py-2 text-xs inline-flex items-center gap-1.5"
               >

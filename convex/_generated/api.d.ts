@@ -9,6 +9,7 @@
  */
 
 import type * as announcements from "../announcements.js";
+import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as deadlines from "../deadlines.js";
 import type * as grades from "../grades.js";
@@ -28,6 +29,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   announcements: typeof announcements;
+  auth: typeof auth;
   crons: typeof crons;
   deadlines: typeof deadlines;
   grades: typeof grades;

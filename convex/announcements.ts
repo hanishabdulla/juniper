@@ -1,12 +1,15 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 
 export const list = query({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, rows] = await Promise.all([
       ctx.db.query('modules').collect(),
       args.moduleId
@@ -33,15 +36,21 @@ export const list = query({
 })
 
 export const markRead = mutation({
-  args: { id: v.id('announcements'), isRead: v.boolean() },
+  args: {
+    sessionToken: v.optional(v.string()),
+    id: v.id('announcements'),
+    isRead: v.boolean(),
+  },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     await ctx.db.patch(args.id, { isRead: args.isRead })
   },
 })
 
 export const markAllRead = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const unread = (await ctx.db.query('announcements').collect()).filter((a) => !a.isRead)
     for (const a of unread) {
       await ctx.db.patch(a._id, { isRead: true })

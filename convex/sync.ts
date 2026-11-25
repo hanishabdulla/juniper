@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { internalMutation, internalQuery, query } from './_generated/server'
 import type { Id } from './_generated/dataModel'
+import { requireAuth } from './auth'
 import {
   deadlineKindValidator,
   materialKindValidator,
@@ -18,8 +19,12 @@ const MODULE_COLORS = [
 ]
 
 export const listRuns = query({
-  args: { limit: v.optional(v.number()) },
+  args: {
+    sessionToken: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const runs = await ctx.db
       .query('syncRuns')
       .withIndex('by_started')
@@ -647,8 +652,9 @@ export const buildContextSnapshot = internalQuery({
 })
 
 export const getFullContextMarkdown = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, lectures, deadlines, announcements] = await Promise.all([
       ctx.db.query('modules').collect(),
       ctx.db.query('lectures').withIndex('by_date').order('desc').collect(),

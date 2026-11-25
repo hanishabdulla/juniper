@@ -3,6 +3,7 @@ import { Check, FileText, Upload, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { useSessionToken } from '~/components/AuthGate'
 import { classifyMaterialKind, parseTranscript } from '~/lib/parsers'
 
 function ModalShell({
@@ -46,6 +47,7 @@ function ModalShell({
 }
 
 export function CreateModuleModal({ onClose }: { onClose: () => void }) {
+  const sessionToken = useSessionToken()
   const createModule = useMutation(api.modules.create)
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
@@ -62,6 +64,7 @@ export function CreateModuleModal({ onClose }: { onClose: () => void }) {
     setSaving(true)
     try {
       await createModule({
+        sessionToken,
         code,
         name,
         term,
@@ -197,6 +200,7 @@ export function UploadMaterialModal({
   lectureId?: Id<'lectures'>
   onClose: () => void
 }) {
+  const sessionToken = useSessionToken()
   const generateUploadUrl = useMutation(api.materials.generateUploadUrl)
   const createMaterial = useMutation(api.materials.create)
 
@@ -223,7 +227,7 @@ export function UploadMaterialModal({
     if (!file || !title.trim()) return
     setUploading(true)
     try {
-      const uploadUrl = await generateUploadUrl()
+      const uploadUrl = await generateUploadUrl({ sessionToken })
       const res = await fetch(uploadUrl, {
         method: 'POST',
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
@@ -233,6 +237,7 @@ export function UploadMaterialModal({
       const { storageId } = (await res.json()) as { storageId: Id<'_storage'> }
 
       await createMaterial({
+        sessionToken,
         moduleId,
         lectureId,
         title,
@@ -343,6 +348,7 @@ export function AddLectureModal({
   moduleId: Id<'modules'>
   onClose: () => void
 }) {
+  const sessionToken = useSessionToken()
   const createLecture = useMutation(api.lectures.create)
   const [title, setTitle] = useState('')
   const [dateStr, setDateStr] = useState(() => new Date().toISOString().slice(0, 10))
@@ -373,6 +379,7 @@ export function AddLectureModal({
     try {
       const parsed = parseTranscript(rawTranscript, fileHint)
       await createLecture({
+        sessionToken,
         moduleId,
         title,
         lectureDate: Date.parse(dateStr) || Date.now(),
@@ -502,6 +509,7 @@ export function AddDeadlineModal({
   defaultModuleId?: Id<'modules'>
   onClose: () => void
 }) {
+  const sessionToken = useSessionToken()
   const createDeadline = useMutation(api.deadlines.create)
   const [title, setTitle] = useState('')
   const [moduleId, setModuleId] = useState<string>(defaultModuleId ?? '')
@@ -523,6 +531,7 @@ export function AddDeadlineModal({
     setSaving(true)
     try {
       await createDeadline({
+        sessionToken,
         moduleId: moduleId ? (moduleId as Id<'modules'>) : undefined,
         title,
         kind,

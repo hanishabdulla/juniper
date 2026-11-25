@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 
 export function classifyUkBand(percent: number | null): string | null {
   if (percent === null) return null
@@ -12,9 +13,11 @@ export function classifyUkBand(percent: number | null): string | null {
 
 export const list = query({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, rows] = await Promise.all([
       ctx.db.query('modules').collect(),
       args.moduleId
@@ -102,6 +105,7 @@ export const list = query({
 
 export const create = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.id('modules'),
     title: v.string(),
     category: v.optional(v.string()),
@@ -112,6 +116,7 @@ export const create = mutation({
     feedback: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const percentage =
       typeof args.score === 'number' && typeof args.possible === 'number' && args.possible > 0
         ? Math.round((args.score / args.possible) * 1000) / 10
@@ -138,8 +143,9 @@ export const create = mutation({
 })
 
 export const remove = mutation({
-  args: { id: v.id('grades') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('grades') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     await ctx.db.delete(args.id)
   },
 })

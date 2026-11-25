@@ -1,13 +1,16 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 import { transcriptSegmentValidator } from './schema'
 
 export const list = query({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const allModules = await ctx.db.query('modules').collect()
     const moduleMap = new Map(allModules.map((m) => [m._id, m]))
 
@@ -49,8 +52,9 @@ export const list = query({
 })
 
 export const get = query({
-  args: { id: v.id('lectures') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('lectures') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const lecture = await ctx.db.get(args.id)
     if (!lecture) return null
 
@@ -79,6 +83,7 @@ export const get = query({
 
 export const create = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.id('modules'),
     title: v.string(),
     lectureDate: v.number(),
@@ -93,6 +98,7 @@ export const create = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     return await ctx.db.insert('lectures', {
       moduleId: args.moduleId,
       title: args.title.trim(),
@@ -113,10 +119,12 @@ export const create = mutation({
 
 export const updateNotes = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     id: v.id('lectures'),
     notes: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     await ctx.db.patch(args.id, {
       notes: args.notes,
       updatedAt: Date.now(),
@@ -126,12 +134,14 @@ export const updateNotes = mutation({
 
 export const updateTranscript = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     id: v.id('lectures'),
     transcriptText: v.string(),
     transcriptSegments: v.array(transcriptSegmentValidator),
     transcriptFormat: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     await ctx.db.patch(args.id, {
       transcriptText: args.transcriptText,
       transcriptSegments: args.transcriptSegments,
@@ -142,8 +152,9 @@ export const updateTranscript = mutation({
 })
 
 export const remove = mutation({
-  args: { id: v.id('lectures') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('lectures') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const linked = await ctx.db
       .query('materials')
       .withIndex('by_lecture', (q) => q.eq('lectureId', args.id))
@@ -182,10 +193,12 @@ function extractSnippet(text: string, term: string, radius = 130): string {
 
 export const search = query({
   args: {
+    sessionToken: v.optional(v.string()),
     query: v.string(),
     moduleId: v.optional(v.id('modules')),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const trimmed = args.query.trim()
     if (!trimmed) return []
 

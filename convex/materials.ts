@@ -1,14 +1,17 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 import { materialKindValidator } from './schema'
 
 export const list = query({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
     lectureId: v.optional(v.id('lectures')),
     kind: v.optional(materialKindValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, rawMaterials] = await Promise.all([
       ctx.db.query('modules').collect(),
       args.lectureId
@@ -47,11 +50,13 @@ export const list = query({
 
 export const search = query({
   args: {
+    sessionToken: v.optional(v.string()),
     query: v.string(),
     moduleId: v.optional(v.id('modules')),
     kind: v.optional(materialKindValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const trimmed = args.query.trim()
     if (!trimmed) return []
 
@@ -85,14 +90,16 @@ export const search = query({
 })
 
 export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     return await ctx.storage.generateUploadUrl()
   },
 })
 
 export const create = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.id('modules'),
     lectureId: v.optional(v.id('lectures')),
     title: v.string(),
@@ -105,6 +112,7 @@ export const create = mutation({
     weekNumber: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     return await ctx.db.insert('materials', {
       moduleId: args.moduleId,
       lectureId: args.lectureId,
@@ -122,8 +130,9 @@ export const create = mutation({
 })
 
 export const remove = mutation({
-  args: { id: v.id('materials') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('materials') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const existing = await ctx.db.get(args.id)
     if (!existing) return
     if (existing.storageId) {

@@ -7,6 +7,7 @@ import {
   FolderSearch,
   GraduationCap,
   Home,
+  LogOut,
   Menu,
   Plus,
   RefreshCw,
@@ -15,17 +16,23 @@ import {
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
+import { useAuth } from '~/components/AuthGate'
 import { AddDeadlineModal, CreateModuleModal } from '~/components/Modals'
 import { formatDateTimeShort } from '~/lib/format'
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { sessionToken, passwordRequired, logout } = useAuth()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [newModuleOpen, setNewModuleOpen] = useState(false)
   const [newDeadlineOpen, setNewDeadlineOpen] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
-  const { data: modules } = useQuery(convexQuery(api.modules.list, {}))
-  const { data: runs } = useQuery(convexQuery(api.sync.listRuns, { limit: 1 }))
+  const { data: modules } = useQuery(
+    convexQuery(api.modules.list, { sessionToken }),
+  )
+  const { data: runs } = useQuery(
+    convexQuery(api.sync.listRuns, { sessionToken, limit: 1 }),
+  )
   const lastRun = runs?.[0]
 
   const navItems: Array<{
@@ -171,12 +178,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </div>
 
-      {/* Sync Status Pill Card */}
-      <div className="pt-3">
+      {/* Sync Status Pill Card + Lock Button */}
+      <div className="pt-3 flex items-center gap-2">
         <Link
           to="/sync"
           onClick={() => setDrawerOpen(false)}
-          className="flex items-center justify-between px-4 py-3 rounded-[20px] bg-[var(--md-surface-container)] hover:bg-[var(--md-surface-container-high)] transition-colors"
+          className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 rounded-[20px] bg-[var(--md-surface-container)] hover:bg-[var(--md-surface-container-high)] transition-colors"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-on-surface)]">
@@ -211,6 +218,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <RefreshCw className="w-4 h-4 text-[var(--md-on-surface-variant)] shrink-0" />
         </Link>
+        {passwordRequired && (
+          <button
+            type="button"
+            onClick={() => void logout()}
+            title="Lock Juniper"
+            aria-label="Lock Juniper"
+            className="w-11 h-11 rounded-[18px] bg-[var(--md-surface-container)] hover:bg-[var(--md-error-container)] text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-error-container)] flex items-center justify-center shrink-0 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        )}
       </div>
     </div>
   )

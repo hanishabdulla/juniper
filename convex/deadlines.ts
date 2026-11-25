@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 import {
   deadlineKindValidator,
   deadlineStatusValidator,
@@ -8,10 +9,12 @@ import {
 
 export const list = query({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
     status: v.optional(deadlineStatusValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, rows] = await Promise.all([
       ctx.db.query('modules').collect(),
       args.moduleId
@@ -40,6 +43,7 @@ export const list = query({
 
 export const create = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     moduleId: v.optional(v.id('modules')),
     title: v.string(),
     kind: deadlineKindValidator,
@@ -51,6 +55,7 @@ export const create = mutation({
     sourceUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     return await ctx.db.insert('deadlines', {
       moduleId: args.moduleId,
       title: args.title.trim(),
@@ -68,6 +73,7 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     id: v.id('deadlines'),
     moduleId: v.optional(v.id('modules')),
     title: v.optional(v.string()),
@@ -78,7 +84,8 @@ export const update = mutation({
     weightPercent: v.optional(v.number()),
     description: v.optional(v.string()),
   },
-  handler: async (ctx, { id, ...patch }) => {
+  handler: async (ctx, { sessionToken, id, ...patch }) => {
+    await requireAuth(ctx, sessionToken)
     const cleaned = Object.fromEntries(
       Object.entries(patch).filter(([, val]) => val !== undefined),
     )
@@ -87,8 +94,9 @@ export const update = mutation({
 })
 
 export const cycleStatus = mutation({
-  args: { id: v.id('deadlines') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('deadlines') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const existing = await ctx.db.get(args.id)
     if (!existing) return
     const next =
@@ -102,14 +110,16 @@ export const cycleStatus = mutation({
 })
 
 export const remove = mutation({
-  args: { id: v.id('deadlines') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('deadlines') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     await ctx.db.delete(args.id)
   },
 })
 
 export const importBulk = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     items: v.array(
       v.object({
         moduleCode: v.optional(v.string()),
@@ -122,6 +132,7 @@ export const importBulk = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const modules = await ctx.db.query('modules').collect()
     const codeMap = new Map(modules.map((m) => [m.code.toUpperCase(), m._id]))
     let imported = 0

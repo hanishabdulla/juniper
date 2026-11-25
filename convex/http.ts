@@ -7,18 +7,31 @@ const http = httpRouter()
 function verifySyncAuth(request: Request): Response | null {
   const configuredToken = process.env.JUNIPER_SYNC_TOKEN
   if (!configuredToken) {
-    // Allowed in local dev when no token is configured.
     return null
   }
   const authHeader = request.headers.get('authorization') ?? ''
-  const expected = `Bearer ${configuredToken}`
-  if (authHeader !== expected) {
+  if (authHeader !== `Bearer ${configuredToken}`) {
     return new Response(JSON.stringify({ error: 'Unauthorized sync token' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
     })
   }
   return null
+}
+
+function verifyContextAuth(request: Request): Response | null {
+  const syncToken = process.env.JUNIPER_SYNC_TOKEN
+  const password = process.env.JUNIPER_PASSWORD
+  if (!syncToken && !password) return null
+
+  const authHeader = request.headers.get('authorization') ?? ''
+  if (syncToken && authHeader === `Bearer ${syncToken}`) return null
+  if (password && authHeader === `Bearer ${password}`) return null
+
+  return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -104,7 +117,7 @@ http.route({
   path: '/api/context',
   method: 'GET',
   handler: httpAction(async (ctx, request) => {
-    const authErr = verifySyncAuth(request)
+    const authErr = verifyContextAuth(request)
     if (authErr) return authErr
 
     const url = new URL(request.url)

@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { requireAuth } from './auth'
 
 const MODULE_COLORS = [
   '#1F4E3D',
@@ -11,8 +12,9 @@ const MODULE_COLORS = [
 ]
 
 export const list = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [modules, lectures, materials, deadlines, grades] = await Promise.all([
       ctx.db.query('modules').collect(),
       ctx.db.query('lectures').collect(),
@@ -66,8 +68,9 @@ export const list = query({
 })
 
 export const get = query({
-  args: { id: v.id('modules') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('modules') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const mod = await ctx.db.get(args.id)
     if (!mod) return null
 
@@ -125,6 +128,7 @@ export const get = query({
 
 export const create = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     code: v.string(),
     name: v.string(),
     term: v.string(),
@@ -136,6 +140,7 @@ export const create = mutation({
     panoptoFolderUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const existingCount = (await ctx.db.query('modules').collect()).length
     return await ctx.db.insert('modules', {
       code: args.code.trim().toUpperCase(),
@@ -154,6 +159,7 @@ export const create = mutation({
 
 export const update = mutation({
   args: {
+    sessionToken: v.optional(v.string()),
     id: v.id('modules'),
     code: v.optional(v.string()),
     name: v.optional(v.string()),
@@ -165,7 +171,8 @@ export const update = mutation({
     minervaUrl: v.optional(v.string()),
     panoptoFolderUrl: v.optional(v.string()),
   },
-  handler: async (ctx, { id, ...patch }) => {
+  handler: async (ctx, { sessionToken, id, ...patch }) => {
+    await requireAuth(ctx, sessionToken)
     const cleaned = Object.fromEntries(
       Object.entries(patch).filter(([, val]) => val !== undefined),
     )
@@ -174,8 +181,9 @@ export const update = mutation({
 })
 
 export const remove = mutation({
-  args: { id: v.id('modules') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('modules') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const [lectures, materials, deadlines, announcements, grades] = await Promise.all([
       ctx.db
         .query('lectures')
@@ -214,8 +222,9 @@ export const remove = mutation({
 })
 
 export const exportContext = query({
-  args: { id: v.id('modules') },
+  args: { sessionToken: v.optional(v.string()), id: v.id('modules') },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const mod = await ctx.db.get(args.id)
     if (!mod) return ''
 

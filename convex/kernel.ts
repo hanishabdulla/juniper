@@ -10,6 +10,7 @@ import {
   mutation,
   query,
 } from './_generated/server'
+import { requireAuth, requireAuthAction } from './auth'
 import {
   classifyDeadlineKind,
   classifyMaterialKind,
@@ -555,8 +556,9 @@ return { authRequired: false, lectures };
 }
 
 export const getWorker = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const worker = await ctx.db.query('kernelWorker').first()
     return {
       configured: Boolean(process.env.KERNEL_API_KEY),
@@ -631,8 +633,9 @@ export const upsertWorkerInternal = internalMutation({
 })
 
 export const setAutoSync = mutation({
-  args: { enabled: v.boolean() },
+  args: { sessionToken: v.optional(v.string()), enabled: v.boolean() },
   handler: async (ctx, args) => {
+    await requireAuth(ctx, args.sessionToken)
     const existing = await ctx.db.query('kernelWorker').first()
     if (!existing) {
       await ctx.db.insert('kernelWorker', {
@@ -652,10 +655,12 @@ export const setAutoSync = mutation({
 })
 
 export const startCloudLogin = action({
-  args: {},
+  args: { sessionToken: v.optional(v.string()) },
   handler: async (
     ctx,
+    args,
   ): Promise<{ sessionId: string; liveViewUrl: string; profileName: string }> => {
+    await requireAuthAction(ctx, args.sessionToken)
     const worker: Doc<'kernelWorker'> | null = await ctx.runQuery(
       internal.kernel.getWorkerInternal,
       {},
@@ -702,8 +707,9 @@ export const startCloudLogin = action({
 })
 
 export const finishCloudLogin = action({
-  args: {},
-  handler: async (ctx): Promise<{ ok: boolean }> => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<{ ok: boolean }> => {
+    await requireAuthAction(ctx, args.sessionToken)
     const worker: Doc<'kernelWorker'> | null = await ctx.runQuery(
       internal.kernel.getWorkerInternal,
       {},
@@ -750,8 +756,9 @@ export const finishCloudLogin = action({
 })
 
 export const cancelCloudLogin = action({
-  args: {},
-  handler: async (ctx): Promise<{ ok: boolean }> => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<{ ok: boolean }> => {
+    await requireAuthAction(ctx, args.sessionToken)
     const worker: Doc<'kernelWorker'> | null = await ctx.runQuery(
       internal.kernel.getWorkerInternal,
       {},
@@ -1093,8 +1100,9 @@ async function runKernelSyncCore(ctx: ActionCtx): Promise<CloudSyncResult> {
 }
 
 export const triggerCloudSync = action({
-  args: {},
-  handler: async (ctx): Promise<CloudSyncResult> => {
+  args: { sessionToken: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<CloudSyncResult> => {
+    await requireAuthAction(ctx, args.sessionToken)
     return await runKernelSyncCore(ctx)
   },
 })

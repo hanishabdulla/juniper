@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { ConvexProvider } from 'convex/react'
 import { AppShell } from '~/components/AppShell'
+import { AuthGate } from '~/components/AuthGate'
 import type { RouterContext } from '~/router'
 import appCss from '~/styles/app.css?url'
 
@@ -52,9 +53,11 @@ function RootDocument() {
         {convexClient ? (
           <ConvexProvider client={convexClient}>
             <QueryClientProvider client={queryClient}>
-              <AppShell>
-                <Outlet />
-              </AppShell>
+              <AuthGate>
+                <AppShell>
+                  <Outlet />
+                </AppShell>
+              </AuthGate>
             </QueryClientProvider>
           </ConvexProvider>
         ) : (
