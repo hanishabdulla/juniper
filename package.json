@@ -1,0 +1,52 @@
+{
+  "name": "juniper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:web dev:convex",
+    "dev:web": "vite dev --port 3000",
+    "dev:convex": "convex dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sync": "tsx scripts/sync/cli.ts --sync",
+    "sync:login": "tsx scripts/sync/cli.ts --login",
+    "sync:dry": "tsx scripts/sync/cli.ts --sync --dry-run",
+    "sync:import": "tsx scripts/sync/cli.ts --import",
+    "sync:schedule": "tsx scripts/sync/cli.ts --install-schedule",
+    "pi:deploy": "bash scripts/pi/deploy.sh",
+    "pi:login": "ssh -t orangepi@100.78.174.1 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run login'",
+    "pi:sync": "ssh orangepi@100.78.174.1 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run sync'",
+    "pi:logs": "ssh orangepi@100.78.174.1 'tail -n 60 ~/juniper-sync/sync.log 2>/dev/null || echo No sync logs yet'"
+  },
+  "dependencies": {
+    "@convex-dev/react-query": "^0.1.0",
+    "@onkernel/sdk": "^0.154.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.169.7",
+    "clsx": "^2.1.1",
+    "convex": "^1.51.0",
+    "lucide-react": "^1.80.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "tailwind-merge": "^3.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.10",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "dotenv": "^16.5.0",
+    "npm-run-all": "^4.1.5",
+    "playwright": "^1.52.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^8.3.8",
+    "vitest": "^3.1.4"
+  }
+}

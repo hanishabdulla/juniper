@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.vinxi/
+.nitro/
+.convex/
+.tanstack/
+.env
+.env.local
+.env.*.local
+.juniper-profile/
+data/
+*.log
+.DS_Store
+src/routeTree.gen.ts
+convex/_generated/
