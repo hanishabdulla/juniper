@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { requireAuth } from './auth'
+import { buildGradeLookup, resolveDeadlineMeta } from './deadlineStatus'
 
 const MODULE_COLORS = [
   '#1F4E3D',
@@ -24,6 +25,7 @@ export const list = query({
     ])
 
     const now = Date.now()
+    const gradeLookup = buildGradeLookup(grades)
 
     return modules
       .sort((a, b) => a.code.localeCompare(b.code))
@@ -31,7 +33,11 @@ export const list = query({
         const modLectures = lectures.filter((l) => l.moduleId === mod._id)
         const modMaterials = materials.filter((m) => m.moduleId === mod._id)
         const modDeadlines = deadlines
-          .filter((d) => d.moduleId === mod._id && d.status !== 'done')
+          .filter(
+            (d) =>
+              d.moduleId === mod._id &&
+              resolveDeadlineMeta(d, gradeLookup, now).status !== 'done',
+          )
           .sort((a, b) => a.dueAt - b.dueAt)
         const modGrades = grades.filter(
           (g) => g.moduleId === mod._id && !g.isCalculated && g.status === 'graded',
@@ -108,6 +114,20 @@ export const get = query({
       })),
     )
 
+    const now = Date.now()
+    const gradeLookup = buildGradeLookup(grades)
+    const enrichedDeadlines = deadlines.map((d) => {
+      const resolved = resolveDeadlineMeta(d, gradeLookup, now)
+      return {
+        ...d,
+        status: resolved.status,
+        autoState: resolved.autoState,
+        gradeDisplay: resolved.gradeDisplay,
+        gradePercentage: resolved.gradePercentage,
+        isManual: resolved.isManual,
+      }
+    })
+
     const sortedGrades = grades.sort((a, b) => {
       const aG = a.status === 'graded' ? 0 : 1
       const bG = b.status === 'graded' ? 0 : 1
@@ -119,7 +139,7 @@ export const get = query({
       ...mod,
       lectures,
       materials,
-      deadlines,
+      deadlines: enrichedDeadlines,
       announcements,
       grades: sortedGrades,
     }
@@ -228,7 +248,7 @@ export const exportContext = query({
     const mod = await ctx.db.get(args.id)
     if (!mod) return ''
 
-    const [lectures, materials, deadlines, announcements] = await Promise.all([
+    const [lectures, materials, deadlines, announcements, grades] = await Promise.all([
       ctx.db
         .query('lectures')
         .withIndex('by_module', (q) => q.eq('moduleId', args.id))
@@ -249,7 +269,14 @@ export const exportContext = query({
         .withIndex('by_module', (q) => q.eq('moduleId', args.id))
         .order('desc')
         .collect(),
+      ctx.db
+        .query('grades')
+        .withIndex('by_module', (q) => q.eq('moduleId', args.id))
+        .collect(),
     ])
+
+    const now = Date.now()
+    const gradeLookup = buildGradeLookup(grades)
 
     const lines: string[] = [
       `# ${mod.code} — ${mod.name}`,
@@ -264,9 +291,11 @@ export const exportContext = query({
     if (deadlines.length > 0) {
       lines.push('## Deadlines & Assessments')
       for (const d of deadlines) {
+        const resolved = resolveDeadlineMeta(d, gradeLookup, now)
         const due = new Date(d.dueAt).toISOString().slice(0, 10)
         const weight = d.weightPercent ? ` (${d.weightPercent}%)` : ''
-        lines.push(`- [${d.status === 'done' ? 'x' : ' '}] ${due} — ${d.title}${weight} [${d.kind}]`)
+        const gradeNote = resolved.gradeDisplay ? ` · ${resolved.gradeDisplay}` : ''
+        lines.push(`- [${resolved.status === 'done' ? 'x' : ' '}] ${due} — ${d.title}${weight} [${d.kind}${gradeNote}]`)
         if (d.description) lines.push(`  ${d.description}`)
       }
       lines.push('')

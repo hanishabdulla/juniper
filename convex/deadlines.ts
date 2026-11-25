@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { requireAuth } from './auth'
+import { buildGradeLookup, resolveDeadlineMeta } from './deadlineStatus'
 import {
   deadlineKindValidator,
   deadlineStatusValidator,
@@ -15,7 +16,7 @@ export const list = query({
   },
   handler: async (ctx, args) => {
     await requireAuth(ctx, args.sessionToken)
-    const [modules, rows] = await Promise.all([
+    const [modules, rows, grades] = await Promise.all([
       ctx.db.query('modules').collect(),
       args.moduleId
         ? ctx.db
@@ -24,20 +25,32 @@ export const list = query({
             .order('asc')
             .collect()
         : ctx.db.query('deadlines').withIndex('by_due').order('asc').collect(),
+      ctx.db.query('grades').collect(),
     ])
 
+    const now = Date.now()
     const moduleMap = new Map(modules.map((m) => [m._id, m]))
-    const filtered = args.status ? rows.filter((d) => d.status === args.status) : rows
+    const gradeLookup = buildGradeLookup(grades)
 
-    return filtered.map((d) => {
+    const enriched = rows.map((d) => {
       const mod = d.moduleId ? moduleMap.get(d.moduleId) : null
+      const resolved = resolveDeadlineMeta(d, gradeLookup, now)
       return {
         ...d,
+        status: resolved.status,
+        autoState: resolved.autoState,
+        gradeDisplay: resolved.gradeDisplay,
+        gradePercentage: resolved.gradePercentage,
+        isManual: resolved.isManual,
         moduleCode: mod?.code ?? null,
         moduleName: mod?.name ?? null,
         moduleColor: mod?.color ?? '#6B6A65',
       }
     })
+
+    return args.status
+      ? enriched.filter((d) => d.status === args.status)
+      : enriched
   },
 })
 
@@ -48,7 +61,6 @@ export const create = mutation({
     title: v.string(),
     kind: deadlineKindValidator,
     dueAt: v.number(),
-    status: v.optional(deadlineStatusValidator),
     priority: v.optional(priorityValidator),
     weightPercent: v.optional(v.number()),
     description: v.optional(v.string()),
@@ -61,7 +73,7 @@ export const create = mutation({
       title: args.title.trim(),
       kind: args.kind,
       dueAt: args.dueAt,
-      status: args.status ?? 'todo',
+      status: 'todo',
       priority: args.priority ?? 'medium',
       weightPercent: args.weightPercent,
       description: args.description?.trim() || undefined,
@@ -71,48 +83,15 @@ export const create = mutation({
   },
 })
 
-export const update = mutation({
-  args: {
-    sessionToken: v.optional(v.string()),
-    id: v.id('deadlines'),
-    moduleId: v.optional(v.id('modules')),
-    title: v.optional(v.string()),
-    kind: v.optional(deadlineKindValidator),
-    dueAt: v.optional(v.number()),
-    status: v.optional(deadlineStatusValidator),
-    priority: v.optional(priorityValidator),
-    weightPercent: v.optional(v.number()),
-    description: v.optional(v.string()),
-  },
-  handler: async (ctx, { sessionToken, id, ...patch }) => {
-    await requireAuth(ctx, sessionToken)
-    const cleaned = Object.fromEntries(
-      Object.entries(patch).filter(([, val]) => val !== undefined),
-    )
-    await ctx.db.patch(id, { ...cleaned, updatedAt: Date.now() })
-  },
-})
-
-export const cycleStatus = mutation({
+export const remove = mutation({
   args: { sessionToken: v.optional(v.string()), id: v.id('deadlines') },
   handler: async (ctx, args) => {
     await requireAuth(ctx, args.sessionToken)
     const existing = await ctx.db.get(args.id)
     if (!existing) return
-    const next =
-      existing.status === 'todo'
-        ? 'in_progress'
-        : existing.status === 'in_progress'
-          ? 'done'
-          : 'todo'
-    await ctx.db.patch(args.id, { status: next, updatedAt: Date.now() })
-  },
-})
-
-export const remove = mutation({
-  args: { sessionToken: v.optional(v.string()), id: v.id('deadlines') },
-  handler: async (ctx, args) => {
-    await requireAuth(ctx, args.sessionToken)
+    if (existing.externalId) {
+      throw new Error('Synced deadlines are managed automatically by Minerva sync')
+    }
     await ctx.db.delete(args.id)
   },
 })

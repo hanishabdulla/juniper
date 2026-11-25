@@ -8,7 +8,6 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
-  Circle,
   Clock,
   FileText,
   Layers,
@@ -45,7 +44,6 @@ function OverviewPage() {
     convexQuery(api.announcements.list, { sessionToken, limit: 5 }),
   )
 
-  const cycleDeadline = useMutation(api.deadlines.cycleStatus)
   const markAnnRead = useMutation(api.announcements.markRead)
   const seedDemo = useMutation(api.seed.seedLeedsDemo)
 
@@ -372,23 +370,16 @@ function OverviewPage() {
                       key={d._id}
                       className="p-3.5 rounded-[18px] bg-[var(--md-surface-container-lowest)]/75 hover:bg-[var(--md-surface-container-lowest)] flex items-start gap-3 transition-colors"
                     >
-                      <button
-                        type="button"
-                        onClick={() => cycleDeadline({ sessionToken, id: d._id })}
-                        title={`Status: ${d.status} (click to advance)`}
-                        className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)] transition-colors shrink-0"
-                      >
-                        {d.status === 'in_progress' ? (
-                          <Clock className="w-5 h-5 text-[var(--md-warning)]" />
-                        ) : (
-                          <Circle className="w-5 h-5" />
-                        )}
-                      </button>
+                      <span
+                        className="mt-1.5 w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: d.moduleColor }}
+                      />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-mono font-medium text-[var(--md-on-surface-variant)]">
                             {d.moduleCode ?? 'GENERAL'}
+                            {d.isManual ? ' · Manual' : ''}
                           </span>
                           <span
                             className={`text-[10.5px] font-mono px-2 py-0.5 rounded-full ${

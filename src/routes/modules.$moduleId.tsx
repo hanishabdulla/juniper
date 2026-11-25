@@ -7,7 +7,6 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
-  Circle,
   Clock,
   Copy,
   Download,
@@ -54,7 +53,6 @@ function ModuleDetailPage() {
     convexQuery(api.modules.exportContext, { sessionToken, id: typedId }),
   )
 
-  const cycleDeadline = useMutation(api.deadlines.cycleStatus)
   const removeMaterial = useMutation(api.materials.remove)
   const markAnnRead = useMutation(api.announcements.markRead)
 
@@ -469,28 +467,41 @@ function ModuleDetailPage() {
                     className="p-4 rounded-[18px] bg-[var(--md-surface-container-lowest)]/80 flex items-start justify-between gap-4"
                   >
                     <div className="flex items-start gap-3">
-                      <button
-                        type="button"
-                        onClick={() => cycleDeadline({ sessionToken, id: d._id })}
-                        className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)]"
-                      >
+                      <span className="mt-0.5 text-[var(--md-on-surface-variant)] shrink-0">
                         {d.status === 'done' ? (
                           <CheckCircle2 className="w-5 h-5 text-[var(--md-primary)]" />
-                        ) : d.status === 'in_progress' ? (
+                        ) : d.autoState === 'past_due' ? (
                           <Clock className="w-5 h-5 text-[var(--md-warning)]" />
                         ) : (
-                          <Circle className="w-5 h-5" />
+                          <CalendarClock className="w-5 h-5" />
                         )}
-                      </button>
+                      </span>
                       <div>
-                        <div
-                          className={`text-sm font-semibold ${
-                            d.status === 'done'
-                              ? 'line-through text-[var(--md-on-surface-variant)]'
-                              : 'text-[var(--md-on-surface)]'
-                          }`}
-                        >
-                          {d.title}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div
+                            className={`text-sm font-semibold ${
+                              d.status === 'done'
+                                ? 'line-through text-[var(--md-on-surface-variant)]'
+                                : 'text-[var(--md-on-surface)]'
+                            }`}
+                          >
+                            {d.title}
+                          </div>
+                          {d.autoState === 'graded' && (
+                            <span className="text-[10.5px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
+                              {d.gradeDisplay ? `Graded · ${d.gradeDisplay}` : 'Graded'}
+                            </span>
+                          )}
+                          {d.autoState === 'submitted' && (
+                            <span className="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]">
+                              Submitted
+                            </span>
+                          )}
+                          {d.isManual && (
+                            <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]">
+                              Custom
+                            </span>
+                          )}
                         </div>
                         {d.description && (
                           <p className="text-xs text-[var(--md-on-surface-variant)] mt-1">

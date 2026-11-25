@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation } from 'convex/react'
 import {
+  CalendarClock,
   CalendarPlus,
   Check,
   CheckCircle2,
-  Circle,
   Clock,
   Plus,
   Trash2,
@@ -32,7 +32,6 @@ function PlannerPage() {
     convexQuery(api.modules.list, { sessionToken }),
   )
 
-  const cycleStatus = useMutation(api.deadlines.cycleStatus)
   const removeDeadline = useMutation(api.deadlines.remove)
   const importBulk = useMutation(api.deadlines.importBulk)
 
@@ -93,7 +92,7 @@ function PlannerPage() {
             Deadlines &amp; Assessments
           </h1>
           <p className="text-sm text-[var(--md-on-surface-variant)] mt-1">
-            Portfolios, quizzes, labs, and exams synced from Minerva.
+            Completion and grades update automatically from Minerva sync. Add custom deadlines for anything outside Minerva.
           </p>
         </div>
 
@@ -202,20 +201,28 @@ function PlannerPage() {
                       className="p-4 rounded-[18px] bg-[var(--md-surface-container-lowest)]/85 hover:bg-[var(--md-surface-container-lowest)] flex items-start justify-between gap-4 transition-colors"
                     >
                       <div className="flex items-start gap-3.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => cycleStatus({ sessionToken, id: d._id })}
-                          title="Click to cycle status: To do → In progress → Done"
-                          className="mt-0.5 text-[var(--md-on-surface-variant)] hover:text-[var(--md-primary)] shrink-0"
+                        <span
+                          className="mt-0.5 shrink-0 text-[var(--md-on-surface-variant)]"
+                          title={
+                            d.autoState === 'graded'
+                              ? 'Graded in Minerva'
+                              : d.autoState === 'submitted'
+                                ? 'Submitted in Minerva'
+                                : d.autoState === 'exempt'
+                                  ? 'Exempt in Minerva'
+                                  : d.autoState === 'past_due'
+                                    ? 'Past due'
+                                    : 'Upcoming'
+                          }
                         >
                           {d.status === 'done' ? (
                             <CheckCircle2 className="w-5 h-5 text-[var(--md-primary)]" />
-                          ) : d.status === 'in_progress' ? (
+                          ) : d.autoState === 'past_due' ? (
                             <Clock className="w-5 h-5 text-[var(--md-warning)]" />
                           ) : (
-                            <Circle className="w-5 h-5" />
+                            <CalendarClock className="w-5 h-5" />
                           )}
-                        </button>
+                        </span>
 
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -236,9 +243,24 @@ function PlannerPage() {
                                 · {d.weightPercent}%
                               </span>
                             )}
-                            {d.status === 'in_progress' && (
-                              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)]">
-                                In progress
+                            {d.isManual && (
+                              <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]">
+                                Custom
+                              </span>
+                            )}
+                            {d.autoState === 'graded' && (
+                              <span className="text-[10.5px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
+                                {d.gradeDisplay ? `Graded · ${d.gradeDisplay}` : 'Graded'}
+                              </span>
+                            )}
+                            {d.autoState === 'submitted' && (
+                              <span className="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]">
+                                Submitted
+                              </span>
+                            )}
+                            {d.autoState === 'exempt' && (
+                              <span className="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]">
+                                Exempt
                               </span>
                             )}
                           </div>
@@ -280,14 +302,16 @@ function PlannerPage() {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => removeDeadline({ sessionToken, id: d._id })}
-                          className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-error-container)] hover:text-[var(--md-on-error-container)] transition-colors"
-                          title="Delete deadline"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {d.isManual && (
+                          <button
+                            type="button"
+                            onClick={() => removeDeadline({ sessionToken, id: d._id })}
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-error-container)] hover:text-[var(--md-on-error-container)] transition-colors"
+                            title="Delete custom deadline"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   )

@@ -2,6 +2,7 @@ import { v } from 'convex/values'
 import { internalMutation, internalQuery, query } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import { requireAuth } from './auth'
+import { buildGradeLookup, resolveDeadlineMeta } from './deadlineStatus'
 import {
   deadlineKindValidator,
   materialKindValidator,
@@ -543,6 +544,21 @@ export const upsertBatch = internalMutation({
       stats.grades++
     }
 
+    if ((args.deadlines?.length ?? 0) > 0 || (args.grades?.length ?? 0) > 0) {
+      const [allDeadlines, allGrades] = await Promise.all([
+        ctx.db.query('deadlines').collect(),
+        ctx.db.query('grades').collect(),
+      ])
+      const gradeLookup = buildGradeLookup(allGrades)
+      for (const d of allDeadlines) {
+        if (!d.externalId) continue
+        const resolved = resolveDeadlineMeta(d, gradeLookup, now)
+        if (d.status !== resolved.status) {
+          await ctx.db.patch(d._id, { status: resolved.status, updatedAt: now })
+        }
+      }
+    }
+
     return stats
   },
 })
@@ -553,13 +569,22 @@ export const buildContextSnapshot = internalQuery({
     includeTranscripts: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const [modules, lectures, materials, deadlines, announcements] = await Promise.all([
-      ctx.db.query('modules').collect(),
-      ctx.db.query('lectures').withIndex('by_date').order('desc').collect(),
-      ctx.db.query('materials').order('desc').collect(),
-      ctx.db.query('deadlines').withIndex('by_due').order('asc').collect(),
-      ctx.db.query('announcements').withIndex('by_posted').order('desc').collect(),
-    ])
+    const [modules, lectures, materials, rawDeadlines, announcements, grades] =
+      await Promise.all([
+        ctx.db.query('modules').collect(),
+        ctx.db.query('lectures').withIndex('by_date').order('desc').collect(),
+        ctx.db.query('materials').order('desc').collect(),
+        ctx.db.query('deadlines').withIndex('by_due').order('asc').collect(),
+        ctx.db.query('announcements').withIndex('by_posted').order('desc').collect(),
+        ctx.db.query('grades').collect(),
+      ])
+
+    const now = Date.now()
+    const gradeLookup = buildGradeLookup(grades)
+    const deadlines = rawDeadlines.map((d) => ({
+      ...d,
+      status: resolveDeadlineMeta(d, gradeLookup, now).status,
+    }))
 
     const targetModules = args.moduleCode
       ? modules.filter(
@@ -655,12 +680,20 @@ export const getFullContextMarkdown = query({
   args: { sessionToken: v.optional(v.string()) },
   handler: async (ctx, args) => {
     await requireAuth(ctx, args.sessionToken)
-    const [modules, lectures, deadlines, announcements] = await Promise.all([
+    const [modules, lectures, rawDeadlines, announcements, grades] = await Promise.all([
       ctx.db.query('modules').collect(),
       ctx.db.query('lectures').withIndex('by_date').order('desc').collect(),
       ctx.db.query('deadlines').withIndex('by_due').order('asc').collect(),
       ctx.db.query('announcements').withIndex('by_posted').order('desc').take(15),
+      ctx.db.query('grades').collect(),
     ])
+
+    const now = Date.now()
+    const gradeLookup = buildGradeLookup(grades)
+    const deadlines = rawDeadlines.map((d) => ({
+      ...d,
+      status: resolveDeadlineMeta(d, gradeLookup, now).status,
+    }))
 
     const moduleById = new Map(modules.map((m) => [m._id, m]))
     const lines: string[] = [
