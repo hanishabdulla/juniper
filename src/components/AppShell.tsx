@@ -9,19 +9,23 @@ import {
   Home,
   LogOut,
   Menu,
+  Moon,
   Plus,
   RefreshCw,
   Sprout,
+  Sun,
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import { useAuth } from '~/components/AuthGate'
 import { AddDeadlineModal, CreateModuleModal } from '~/components/Modals'
+import { useTheme } from '~/components/ThemeProvider'
 import { formatDateTimeShort } from '~/lib/format'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { sessionToken, passwordRequired, logout } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [newModuleOpen, setNewModuleOpen] = useState(false)
   const [newDeadlineOpen, setNewDeadlineOpen] = useState(false)
@@ -66,14 +70,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </Link>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(false)}
-          className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]"
-          aria-label="Close navigation"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] transition-colors"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-[18px] h-[18px]" />
+            ) : (
+              <Moon className="w-[18px] h-[18px]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]"
+            aria-label="Close navigation"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       {/* M3 Extended FAB */}
@@ -268,14 +287,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-display text-xl font-medium text-[var(--md-on-surface)]">
             Juniper
           </span>
-          <button
-            type="button"
-            onClick={() => setNewDeadlineOpen(true)}
-            className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
-            aria-label="New deadline"
-          >
-            <Plus className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-5 h-5" />
+              ) : (
+                <Moon className="w-5 h-5" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewDeadlineOpen(true)}
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]"
+              aria-label="New deadline"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-8 pt-4 sm:pt-8 pb-28 lg:pb-12">

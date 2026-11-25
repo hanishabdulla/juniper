@@ -195,7 +195,10 @@ function SyncHubPage() {
         <div className="lg:col-span-5 space-y-5">
           <div className="rounded-[24px] p-6 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-black/10 flex items-center justify-center">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
+              >
                 <Bot className="w-5 h-5" />
               </div>
               <h2 className="font-display text-xl font-semibold">
@@ -222,7 +225,7 @@ function SyncHubPage() {
               <button
                 type="button"
                 onClick={handleDownloadContext}
-                className="px-4 py-2 rounded-full text-xs font-medium bg-white/75 text-[var(--md-on-tertiary-container)] hover:bg-white inline-flex items-center gap-1.5 transition-colors"
+                className="px-4 py-2 rounded-full text-xs font-medium bg-[var(--md-surface-container-lowest)]/85 text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-lowest)] inline-flex items-center gap-1.5 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download .md</span>

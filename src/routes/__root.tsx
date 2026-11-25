@@ -8,6 +8,7 @@ import {
 import { ConvexProvider } from 'convex/react'
 import { AppShell } from '~/components/AppShell'
 import { AuthGate } from '~/components/AuthGate'
+import { THEME_INIT_SCRIPT, ThemeProvider } from '~/components/ThemeProvider'
 import type { RouterContext } from '~/router'
 import appCss from '~/styles/app.css?url'
 
@@ -45,24 +46,27 @@ function RootDocument() {
   const { queryClient, convexClient } = Route.useRouteContext()
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="bg-[var(--md-surface)] text-[var(--md-on-surface)]">
-        {convexClient ? (
-          <ConvexProvider client={convexClient}>
-            <QueryClientProvider client={queryClient}>
-              <AuthGate>
-                <AppShell>
-                  <Outlet />
-                </AppShell>
-              </AuthGate>
-            </QueryClientProvider>
-          </ConvexProvider>
-        ) : (
-          <MissingConvexNotice />
-        )}
+        <ThemeProvider>
+          {convexClient ? (
+            <ConvexProvider client={convexClient}>
+              <QueryClientProvider client={queryClient}>
+                <AuthGate>
+                  <AppShell>
+                    <Outlet />
+                  </AppShell>
+                </AuthGate>
+              </QueryClientProvider>
+            </ConvexProvider>
+          ) : (
+            <MissingConvexNotice />
+          )}
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>

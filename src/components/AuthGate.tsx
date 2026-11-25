@@ -1,7 +1,7 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMutation } from 'convex/react'
-import { Eye, EyeOff, Lock, Sprout } from 'lucide-react'
+import { Eye, EyeOff, Lock, Moon, Sprout, Sun } from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { api } from '@convex/_generated/api'
+import { useTheme } from '~/components/ThemeProvider'
 
 const STORAGE_KEY = 'juniper_session_token'
 
@@ -36,6 +37,7 @@ export function useSessionToken(): string | undefined {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
+  const { theme, toggleTheme } = useTheme()
   const [hydrated, setHydrated] = useState(false)
   const [token, setToken] = useState<string | undefined>(undefined)
   const [password, setPassword] = useState('')
@@ -121,7 +123,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (status?.passwordRequired && !status.authenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--md-surface)] p-5">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--md-surface)] p-5 relative">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="fixed top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] transition-colors"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+        </button>
         <div className="w-full max-w-md rounded-[28px] bg-[var(--md-surface-container-low)] p-7 sm:p-8 shadow-sm space-y-6">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center shrink-0">

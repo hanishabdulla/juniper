@@ -499,7 +499,10 @@ function TonalMetric({
           {value}
         </div>
       </div>
-      <div className="w-11 h-11 rounded-2xl bg-black/8 flex items-center justify-center">
+      <div
+        className="w-11 h-11 rounded-2xl flex items-center justify-center"
+        style={{ backgroundColor: 'color-mix(in srgb, currentColor 10%, transparent)' }}
+      >
         <Icon className="w-5 h-5" />
       </div>
     </div>

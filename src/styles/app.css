@@ -7,6 +7,8 @@
 }
 
 :root {
+  color-scheme: light;
+
   /* Material Design 3 — Juniper Botanical Light Scheme (seed #286B4F) */
   --md-primary: #1F6A4F;
   --md-on-primary: #FFFFFF;
@@ -51,6 +53,55 @@
   --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.05);
   --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 6px 2px rgba(0, 0, 0, 0.07);
   --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Material Design 3 — Juniper Botanical Dark Scheme (seed #286B4F) */
+  --md-primary: #8DD6B5;
+  --md-on-primary: #003826;
+  --md-primary-container: #005139;
+  --md-on-primary-container: #A9F2D0;
+
+  --md-secondary: #B3CCBE;
+  --md-on-secondary: #1E352B;
+  --md-secondary-container: #354B41;
+  --md-on-secondary-container: #CEE9DA;
+
+  --md-tertiary: #A6CCE0;
+  --md-on-tertiary: #093544;
+  --md-tertiary-container: #254B5C;
+  --md-on-tertiary-container: #C2E8FC;
+
+  --md-error: #FFB4AB;
+  --md-on-error: #690005;
+  --md-error-container: #93000A;
+  --md-on-error-container: #FFDAD6;
+
+  --md-warning: #F5BF48;
+  --md-warning-container: #5C3F00;
+  --md-on-warning-container: #FFDEA6;
+
+  --md-surface: #101512;
+  --md-surface-dim: #101512;
+  --md-surface-container-lowest: #0B0F0D;
+  --md-surface-container-low: #181D1A;
+  --md-surface-container: #1C211E;
+  --md-surface-container-high: #262B28;
+  --md-surface-container-highest: #313633;
+
+  --md-on-surface: #DFE4DD;
+  --md-on-surface-variant: #BFC9C2;
+  --md-outline: #89938C;
+  --md-outline-variant: #404943;
+
+  --md-inverse-surface: #0B0F0D;
+  --md-inverse-on-surface: #DFE4DD;
+
+  --md-elev-1: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --md-elev-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --md-elev-3: 0 4px 12px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
 @layer base {
@@ -112,7 +163,7 @@
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-btn-filled:hover {
-  background-color: #195B43;
+  background-color: color-mix(in srgb, var(--md-primary) 88%, var(--md-on-primary));
   box-shadow: var(--md-elev-1);
 }
 .md-btn-filled:active {
@@ -129,7 +180,11 @@
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-btn-tonal:hover {
-  background-color: #C1DFCE;
+  background-color: color-mix(
+    in srgb,
+    var(--md-secondary-container) 88%,
+    var(--md-on-secondary-container)
+  );
   box-shadow: var(--md-elev-1);
 }
 .md-btn-tonal:active {
@@ -172,8 +227,12 @@
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-fab:hover {
-  background-color: #9BEAC5;
-  box-shadow: 0 6px 12px 4px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.14);
+  background-color: color-mix(
+    in srgb,
+    var(--md-primary-container) 90%,
+    var(--md-on-primary-container)
+  );
+  box-shadow: 0 6px 12px 4px rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 .md-fab:active {
   transform: scale(0.97);
