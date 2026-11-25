@@ -16,7 +16,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import { useAuth } from '~/components/AuthGate'
 import { AddDeadlineModal, CreateModuleModal } from '~/components/Modals'
@@ -172,8 +172,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: mod.color }}
+                      className="j-mod-dot w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ '--mod': mod.color } as CSSProperties}
                     />
                     <span className="truncate">
                       <span className="font-mono text-xs mr-1.5">{mod.code}</span>
@@ -255,7 +255,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex bg-[var(--md-surface)]">
       {/* Desktop M3 Permanent Navigation Drawer */}
-      <aside className="hidden lg:block w-[280px] shrink-0 bg-[var(--md-surface-container-low)] sticky top-0 h-screen">
+      <aside className="j-rail hidden lg:block w-[280px] shrink-0 bg-[var(--md-surface-container-low)] sticky top-0 h-screen">
         {drawerContent}
       </aside>
 
@@ -263,10 +263,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-[var(--j-scrim)] backdrop-blur-[2px]"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative w-[300px] max-w-[85vw] bg-[var(--md-surface-container-low)] h-full rounded-r-[28px] shadow-2xl z-10">
+          <aside className="j-rail relative w-[300px] max-w-[85vw] bg-[var(--md-surface-container-low)] h-full rounded-r-[28px] shadow-[var(--md-elev-3)] z-10">
             {drawerContent}
           </aside>
         </div>
@@ -275,7 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Surface */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Mobile M3 Top App Bar */}
-        <header className="lg:hidden sticky top-0 z-30 h-16 flex items-center justify-between px-4 bg-[var(--md-surface)]/95 backdrop-blur-md">
+        <header className="lg:hidden sticky top-0 z-30 h-16 flex items-center justify-between px-4 bg-[var(--md-surface)]/95 backdrop-blur-md dark:border-b dark:border-[var(--j-hairline)]">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
 
         {/* Mobile M3 Bottom Navigation Bar */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-20 bg-[var(--md-surface-container)] px-1 grid grid-cols-5 items-center">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-20 bg-[var(--md-surface-container)] dark:bg-[var(--md-surface-dim)] dark:border-t dark:border-[var(--j-hairline)] px-1 grid grid-cols-5 items-center">
           {navItems.map((item) => {
             const Icon = item.icon
             const active = item.exact

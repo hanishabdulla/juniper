@@ -15,7 +15,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import { useSessionToken } from '~/components/AuthGate'
 import { AddDeadlineModal, CreateModuleModal } from '~/components/Modals'
@@ -107,7 +107,7 @@ function OverviewPage() {
 
       {/* Empty State Banner */}
       {!modsLoading && (modules?.length ?? 0) === 0 && (
-        <div className="rounded-[28px] p-6 sm:p-8 bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="j-surface-edge rounded-[28px] p-6 sm:p-8 bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-80">
               <Sparkles className="w-4 h-4" />
@@ -144,6 +144,7 @@ function OverviewPage() {
           icon={BookOpen}
           bg="var(--md-primary-container)"
           fg="var(--md-on-primary-container)"
+          accent="var(--md-primary)"
         />
         <TonalMetric
           label="Transcripts"
@@ -151,6 +152,7 @@ function OverviewPage() {
           icon={FileText}
           bg="var(--md-tertiary-container)"
           fg="var(--md-on-tertiary-container)"
+          accent="var(--md-tertiary)"
         />
         <TonalMetric
           label="Slides & files"
@@ -158,11 +160,13 @@ function OverviewPage() {
           icon={Layers}
           bg="var(--md-secondary-container)"
           fg="var(--md-on-secondary-container)"
+          accent="var(--md-secondary)"
         />
         <TonalMetric
           label="Open deadlines"
           value={openDeadlines.length}
           icon={CalendarClock}
+          urgent={openDeadlines.some((d) => d.dueAt < Date.now() + 3 * 86400000)}
           bg={
             openDeadlines.some((d) => d.dueAt < Date.now() + 3 * 86400000)
               ? 'var(--md-warning-container)'
@@ -172,6 +176,11 @@ function OverviewPage() {
             openDeadlines.some((d) => d.dueAt < Date.now() + 3 * 86400000)
               ? 'var(--md-on-warning-container)'
               : 'var(--md-on-surface)'
+          }
+          accent={
+            openDeadlines.some((d) => d.dueAt < Date.now() + 3 * 86400000)
+              ? 'var(--md-warning)'
+              : 'var(--md-on-surface-variant)'
           }
         />
       </div>
@@ -223,8 +232,8 @@ function OverviewPage() {
                             className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)]"
                           >
                             <span
-                              className="w-2.5 h-2.5 rounded-full"
-                              style={{ backgroundColor: mod.color }}
+                              className="j-mod-dot w-2.5 h-2.5 rounded-full"
+                              style={{ '--mod': mod.color } as CSSProperties}
                             />
                             {mod.code}
                           </span>
@@ -306,8 +315,8 @@ function OverviewPage() {
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="inline-flex items-center gap-1.5 font-mono font-medium px-2.5 py-0.5 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
                           <span
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: lec.moduleColor }}
+                            className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                            style={{ '--mod': lec.moduleColor } as CSSProperties}
                           />
                           {lec.moduleCode}
                         </span>
@@ -371,8 +380,8 @@ function OverviewPage() {
                       className="p-3.5 rounded-[18px] bg-[var(--md-surface-container-lowest)]/75 hover:bg-[var(--md-surface-container-lowest)] flex items-start gap-3 transition-colors"
                     >
                       <span
-                        className="mt-1.5 w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: d.moduleColor }}
+                        className="j-mod-dot mt-1.5 w-2 h-2 rounded-full shrink-0"
+                        style={{ '--mod': d.moduleColor } as CSSProperties}
                       />
 
                       <div className="min-w-0 flex-1">
@@ -481,26 +490,39 @@ function TonalMetric({
   icon: Icon,
   bg,
   fg,
+  accent,
+  urgent = false,
 }: {
   label: string
   value: number
   icon: typeof BookOpen
   bg: string
   fg: string
+  accent: string
+  urgent?: boolean
 }) {
   return (
     <div
-      className="rounded-[24px] p-5 flex items-center justify-between transition-transform hover:-translate-y-0.5"
-      style={{ backgroundColor: bg, color: fg }}
+      data-urgent={urgent ? 'true' : undefined}
+      className="j-kpi rounded-[24px] p-5 flex items-center justify-between transition-transform hover:-translate-y-0.5"
+      style={
+        {
+          '--kpi-bg': bg,
+          '--kpi-fg': fg,
+          '--kpi': accent,
+        } as CSSProperties
+      }
     >
       <div>
-        <div className="text-xs font-medium opacity-80">{label}</div>
-        <div className="font-display text-3xl sm:text-[34px] font-semibold leading-none mt-2">
+        <div className="text-xs font-medium opacity-80 dark:text-[var(--md-on-surface-variant)] dark:opacity-100">
+          {label}
+        </div>
+        <div className="j-kpi-value font-display text-3xl sm:text-[34px] font-semibold leading-none mt-2">
           {value}
         </div>
       </div>
       <div
-        className="w-11 h-11 rounded-2xl flex items-center justify-center"
+        className="j-kpi-icon w-11 h-11 rounded-2xl flex items-center justify-center"
         style={{ backgroundColor: 'color-mix(in srgb, currentColor 10%, transparent)' }}
       >
         <Icon className="w-5 h-5" />

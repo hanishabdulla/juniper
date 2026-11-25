@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Roboto Flex", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -53,55 +54,74 @@
   --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.05);
   --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 6px 2px rgba(0, 0, 0, 0.07);
   --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.12);
+
+  /* Juniper dark/light bridge tokens (light reproduces original rendering exactly) */
+  --j-scrim: rgb(0 0 0 / 0.4);
+  --j-grad: 0;
+  --j-row-hover: color-mix(in oklab, var(--md-surface-container-low) 70%, transparent);
 }
 
 :root.dark {
   color-scheme: dark;
 
-  /* Material Design 3 — Juniper Botanical Dark Scheme (seed #286B4F) */
-  --md-primary: #8DD6B5;
-  --md-on-primary: #003826;
-  --md-primary-container: #005139;
-  --md-on-primary-container: #A9F2D0;
+  /*
+   * Juniper Dark Scheme — "Conifer at night"
+   * Elevation rule: lighter = closer to the viewer.
+   * NOTE: In Juniper, `--md-surface-container-lowest` semantically means "paper / most foreground"
+   * (used on elevated tables, transcript readers, and inner rows), so it intentionally sits
+   * ABOVE `--md-surface-container-low` (card) and `--md-surface` (page).
+   */
+  --md-surface: #0D110F;
+  --md-surface-dim: #0B0E0C;
+  --md-surface-container-low: #141816;
+  --md-surface-container: #181C1A;
+  --md-surface-container-lowest: #1B211E;
+  --md-surface-container-high: #202522;
+  --md-surface-container-highest: #272D2A;
 
-  --md-secondary: #B3CCBE;
-  --md-on-secondary: #1E352B;
-  --md-secondary-container: #354B41;
-  --md-on-secondary-container: #CEE9DA;
+  --md-inverse-surface: #070908;
+  --md-inverse-on-surface: #CFE0D7;
 
-  --md-tertiary: #A6CCE0;
-  --md-on-tertiary: #093544;
-  --md-tertiary-container: #254B5C;
-  --md-on-tertiary-container: #C2E8FC;
+  /* Typography — restores the ~1.87x primary-to-metadata contrast gap from light mode */
+  --md-on-surface: #E8EFEB;
+  --md-on-surface-variant: #A8B2AD;
+  --md-outline: #636B67;
+  --md-outline-variant: #383F3C;
 
-  --md-error: #FFB4AB;
-  --md-on-error: #690005;
-  --md-error-container: #93000A;
-  --md-on-error-container: #FFDAD6;
+  /* Luminous, restrained botanical accents (pine + frosted juniper-berry blue) */
+  --md-primary: #69D3A4;
+  --md-on-primary: #04190F;
+  --md-secondary: #AAC5B8;
+  --md-on-secondary: #14251D;
+  --md-tertiary: #99C2ED;
+  --md-on-tertiary: #0B2238;
+  --md-warning: #FAC053;
+  --md-error: #FE8B83;
+  --md-on-error: #3B0905;
 
-  --md-warning: #F5BF48;
-  --md-warning-container: #5C3F00;
-  --md-on-warning-container: #FFDEA6;
+  /* Translucent tinted containers — quiet and adaptive over any surface layer */
+  --md-primary-container: rgb(105 211 164 / 0.14);
+  --md-on-primary-container: #A6EDCB;
+  --md-secondary-container: rgb(170 197 184 / 0.12);
+  --md-on-secondary-container: #D3E6DC;
+  --md-tertiary-container: rgb(153 194 237 / 0.14);
+  --md-on-tertiary-container: #C4DDF7;
+  --md-warning-container: rgb(250 192 83 / 0.15);
+  --md-on-warning-container: #FCD999;
+  --md-error-container: rgb(254 139 131 / 0.16);
+  --md-on-error-container: #FFC6C0;
 
-  --md-surface: #101512;
-  --md-surface-dim: #101512;
-  --md-surface-container-lowest: #0B0F0D;
-  --md-surface-container-low: #181D1A;
-  --md-surface-container: #1C211E;
-  --md-surface-container-high: #262B28;
-  --md-surface-container-highest: #313633;
+  /* Light-based edges & optical compensation */
+  --j-hairline: rgb(232 239 235 / 0.06);
+  --j-hairline-strong: rgb(232 239 235 / 0.10);
+  --j-highlight: rgb(255 255 255 / 0.035);
+  --j-scrim: rgb(0 0 0 / 0.62);
+  --j-grad: -25;
+  --j-row-hover: rgb(255 255 255 / 0.03);
 
-  --md-on-surface: #DFE4DD;
-  --md-on-surface-variant: #BFC9C2;
-  --md-outline: #89938C;
-  --md-outline-variant: #404943;
-
-  --md-inverse-surface: #0B0F0D;
-  --md-inverse-on-surface: #DFE4DD;
-
-  --md-elev-1: 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
-  --md-elev-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
-  --md-elev-3: 0 4px 12px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.45);
+  --md-elev-1: 0 0 0 1px var(--j-hairline-strong), 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --md-elev-2: 0 0 0 1px var(--j-hairline-strong), 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --md-elev-3: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px rgb(0 0 0 / 0.45);
 }
 
 @layer base {
@@ -109,6 +129,7 @@
     background-color: var(--md-surface);
     color: var(--md-on-surface);
     font-family: var(--font-sans);
+    font-variation-settings: "GRAD" var(--j-grad);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -123,7 +144,7 @@
 .font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
-  font-variation-settings: "opsz" 36;
+  font-variation-settings: "opsz" 36, "GRAD" var(--j-grad);
 }
 
 /* M3 Card Variants */
@@ -132,6 +153,7 @@
   border-radius: 24px;
   transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1),
     box-shadow 160ms cubic-bezier(0.2, 0, 0, 1),
+    outline-color 160ms cubic-bezier(0.2, 0, 0, 1),
     transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -152,6 +174,20 @@
   border-radius: 24px;
 }
 
+:root.dark :is(.md-card, .md-card-elevated, .md-card-outlined, .j-surface-edge) {
+  outline: 1px solid var(--j-hairline);
+  outline-offset: -1px;
+  box-shadow: inset 0 1px 0 var(--j-highlight);
+}
+:root.dark .md-card-interactive:hover {
+  outline-color: var(--j-hairline-strong);
+  box-shadow: var(--md-elev-1);
+}
+:root.dark :is(.md-card, .md-card-elevated):focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
 /* M3 Buttons (Full Pill Shape) */
 .md-btn-filled {
   background-color: var(--md-primary);
@@ -163,11 +199,22 @@
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-btn-filled:hover {
-  background-color: color-mix(in srgb, var(--md-primary) 88%, var(--md-on-primary));
+  background-color: #195B43;
   box-shadow: var(--md-elev-1);
 }
 .md-btn-filled:active {
   transform: scale(0.98);
+}
+
+:root.dark .md-btn-filled {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 rgb(0 0 0 / 0.12);
+}
+:root.dark .md-btn-filled:hover {
+  background-color: #7EE2B5;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 0 1px rgb(105 211 164 / 0.35),
+    0 6px 18px -6px rgb(105 211 164 / 0.35);
 }
 
 .md-btn-tonal {
@@ -180,15 +227,19 @@
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-btn-tonal:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--md-secondary-container) 88%,
-    var(--md-on-secondary-container)
-  );
+  background-color: #C1DFCE;
   box-shadow: var(--md-elev-1);
 }
 .md-btn-tonal:active {
   transform: scale(0.98);
+}
+
+:root.dark .md-btn-tonal {
+  box-shadow: inset 0 0 0 1px var(--j-hairline);
+}
+:root.dark .md-btn-tonal:hover {
+  background-color: rgb(170 197 184 / 0.18);
+  box-shadow: inset 0 0 0 1px var(--j-hairline-strong);
 }
 
 .md-btn-outlined {
@@ -198,10 +249,19 @@
   border-radius: 9999px;
   font-weight: 500;
   transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-btn-outlined:hover {
   background-color: color-mix(in srgb, var(--md-primary) 8%, transparent);
+}
+
+:root.dark .md-btn-outlined {
+  border-color: var(--j-hairline-strong);
+}
+:root.dark .md-btn-outlined:hover {
+  background-color: rgb(255 255 255 / 0.04);
+  border-color: rgb(105 211 164 / 0.4);
 }
 
 .md-btn-text {
@@ -215,7 +275,7 @@
   background-color: color-mix(in srgb, var(--md-primary) 10%, transparent);
 }
 
-/* M3 Extended FAB */
+/* M3 Extended FAB — in dark mode, the single painted signature brand object */
 .md-fab {
   background-color: var(--md-primary-container);
   color: var(--md-on-primary-container);
@@ -223,19 +283,31 @@
   font-weight: 500;
   box-shadow: var(--md-elev-3);
   transition: box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
-    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    background 180ms cubic-bezier(0.2, 0, 0, 1),
     transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 .md-fab:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--md-primary-container) 90%,
-    var(--md-on-primary-container)
-  );
-  box-shadow: 0 6px 12px 4px rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.18);
+  background-color: #9BEAC5;
+  box-shadow: 0 6px 12px 4px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.14);
 }
 .md-fab:active {
   transform: scale(0.97);
+}
+
+:root.dark .md-fab {
+  background: linear-gradient(180deg, #1A4D38, #123D2C);
+  color: #C4F5DC;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.10),
+    0 0 0 1px rgb(105 211 164 / 0.28),
+    0 8px 20px -8px rgb(0 0 0 / 0.7);
+}
+:root.dark .md-fab:hover {
+  background: linear-gradient(180deg, #1F5840, #164633);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0 0 1px rgb(105 211 164 / 0.4),
+    0 10px 28px -8px rgb(105 211 164 / 0.22);
 }
 
 /* M3 Filled Input Field */
@@ -244,13 +316,47 @@
   color: var(--md-on-surface);
   border: 1px solid transparent;
   border-radius: 14px;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 .md-input:focus {
   outline: none;
   background-color: var(--md-surface-container-lowest);
   border-color: var(--md-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 18%, transparent);
+}
+
+/* M3 Search Bar */
+.md-searchbar {
+  background-color: var(--md-surface-container-high);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.md-searchbar:focus-within {
+  background-color: var(--md-surface-container-lowest);
+  border-color: var(--md-primary);
+  box-shadow: var(--md-elev-1);
+}
+
+:root.dark :is(.md-input, .md-searchbar) {
+  background-color: rgb(255 255 255 / 0.035);
+  border-color: var(--j-hairline-strong);
+}
+:root.dark :is(.md-input, .md-searchbar):hover {
+  border-color: rgb(232 239 235 / 0.16);
+}
+:root.dark .md-input:focus,
+:root.dark .md-searchbar:focus-within {
+  background-color: rgb(255 255 255 / 0.05);
+  border-color: rgb(105 211 164 / 0.7);
+  box-shadow: 0 0 0 3px rgb(105 211 164 / 0.18);
+}
+:root.dark .md-input::placeholder {
+  color: #7D8782;
+}
+:root.dark .md-input option {
+  background-color: var(--md-surface-container-high);
+  color: var(--md-on-surface);
 }
 
 /* M3 Segmented Control */
@@ -282,17 +388,24 @@
   background-color: var(--md-surface-container);
 }
 
-/* M3 Search Bar */
-.md-searchbar {
-  background-color: var(--md-surface-container-high);
-  border-radius: 9999px;
-  border: 1px solid transparent;
-  transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+:root.dark .md-segmented {
+  border-color: var(--j-hairline-strong);
+  background-color: rgb(0 0 0 / 0.2);
 }
-.md-searchbar:focus-within {
-  background-color: var(--md-surface-container-lowest);
-  border-color: var(--md-primary);
-  box-shadow: var(--md-elev-1);
+:root.dark .md-segmented > button {
+  color: var(--md-on-surface-variant);
+}
+:root.dark .md-segmented > button + button {
+  border-left-color: var(--j-hairline);
+}
+:root.dark .md-segmented > button[data-active="true"] {
+  background-color: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: inset 0 0 0 1px rgb(105 211 164 / 0.28);
+}
+:root.dark .md-segmented > button:not([data-active="true"]):hover {
+  background-color: rgb(255 255 255 / 0.04);
+  color: var(--md-on-surface);
 }
 
 /* M3 Switch */
@@ -332,6 +445,9 @@
   transform: translate(20px, -50%);
   background-color: var(--md-on-primary);
 }
+:root.dark .md-switch:not([data-checked="true"]) .md-switch-thumb {
+  background-color: #8F9A94;
+}
 
 mark.transcript-hit {
   background-color: var(--md-warning-container);
@@ -339,4 +455,72 @@ mark.transcript-hit {
   padding: 0 3px;
   border-radius: 4px;
   font-weight: 500;
+}
+:root.dark mark.transcript-hit {
+  background-color: rgb(250 192 83 / 0.26);
+  color: #FCE3B0;
+}
+
+/* Juniper Dark-Mode Structural Hooks (Light mode remains unchanged) */
+:root.dark .j-rail {
+  background-color: var(--md-surface-dim);
+  box-shadow: inset -1px 0 0 var(--j-hairline);
+}
+
+:root.dark .j-code {
+  box-shadow: inset 0 0 0 1px var(--j-hairline);
+}
+
+:root.dark .j-feature-card {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgb(153 194 237 / 0.14), transparent 58%),
+    var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  outline: 1px solid rgb(153 194 237 / 0.22);
+  outline-offset: -1px;
+  box-shadow: inset 0 1px 0 var(--j-highlight);
+}
+:root.dark .j-feature-card .j-feature-icon {
+  background-color: rgb(153 194 237 / 0.16) !important;
+  color: var(--md-tertiary);
+}
+
+.j-kpi {
+  background: var(--kpi-bg);
+  color: var(--kpi-fg);
+}
+:root.dark .j-kpi {
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in oklab, var(--kpi) 14%, transparent), transparent 55%),
+    var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--kpi) 16%, var(--j-hairline)),
+    inset 0 1px 0 var(--j-highlight);
+}
+:root.dark .j-kpi[data-urgent="true"] {
+  box-shadow:
+    inset 0 0 0 1px rgb(250 192 83 / 0.32),
+    inset 0 1px 0 var(--j-highlight);
+}
+:root.dark .j-kpi[data-urgent="true"] .j-kpi-value {
+  color: var(--md-warning);
+}
+:root.dark .j-kpi .j-kpi-icon {
+  background-color: color-mix(in oklab, var(--kpi) 16%, transparent) !important;
+  color: var(--kpi);
+}
+
+/* Lifted module dots in dark mode — keeps dark botanical DB colors untouched for light mode */
+.j-mod-dot {
+  background-color: var(--mod);
+}
+:root.dark .j-mod-dot {
+  background-color: color-mix(in oklab, var(--mod) 45%, #E8EFEB);
+  background-color: oklch(from var(--mod) max(l, 0.74) min(calc(c * 1.4), 0.16) h);
+  box-shadow: 0 0 0 3px oklch(from var(--mod) 0.74 0.08 h / 0.16);
+}
+
+.j-table-row:hover {
+  background-color: var(--j-row-hover);
 }

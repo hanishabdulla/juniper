@@ -12,7 +12,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import { useSessionToken } from '~/components/AuthGate'
 import { AddDeadlineModal } from '~/components/Modals'
@@ -229,8 +229,8 @@ function PlannerPage() {
                             {d.moduleCode && (
                               <span className="inline-flex items-center gap-1.5 font-mono font-semibold px-2.5 py-0.5 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
                                 <span
-                                  className="w-1.5 h-1.5 rounded-full"
-                                  style={{ backgroundColor: d.moduleColor }}
+                                  className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                                  style={{ '--mod': d.moduleColor } as CSSProperties}
                                 />
                                 {d.moduleCode}
                               </span>
