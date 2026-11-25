@@ -60,7 +60,7 @@ function CommandRow({
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre className="bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs px-3.5 py-2.5 rounded-xl overflow-x-auto">
+      <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs px-3.5 py-2.5 rounded-xl overflow-x-auto">
         {command}
       </pre>
       <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
@@ -193,10 +193,10 @@ function SyncHubPage() {
 
         {/* Right column: Agent Context + Workspace Controls */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-[24px] p-6 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] space-y-4">
+          <div className="j-feature-card rounded-[24px] p-6 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] space-y-4">
             <div className="flex items-center gap-2.5">
               <div
-                className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                className="j-feature-icon w-10 h-10 rounded-2xl flex items-center justify-center"
                 style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
               >
                 <Bot className="w-5 h-5" />
@@ -205,7 +205,7 @@ function SyncHubPage() {
                 AI Agent Context Feed
               </h2>
             </div>
-            <p className="text-xs opacity-90 leading-relaxed">
+            <p className="text-xs opacity-90 dark:text-[var(--md-on-surface-variant)] dark:opacity-100 leading-relaxed">
               Give Claude, ChatGPT, or Codex instant access to all your Leeds modules, deadlines, announcements, and lecture transcripts.
             </p>
 
@@ -236,7 +236,7 @@ function SyncHubPage() {
               <div className="text-[11px] font-mono uppercase tracking-wider opacity-75">
                 Live HTTP Endpoint
               </div>
-              <pre className="bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-3.5 rounded-2xl overflow-x-auto">
+              <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-3.5 rounded-2xl overflow-x-auto">
 {`curl "${convexSiteUrl}/api/context"
 curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
               </pre>
@@ -498,7 +498,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 </summary>
                 {run.logs.length > 0 && (
                   <div className="px-4 pb-4">
-                    <pre className="bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-4 rounded-2xl overflow-x-auto leading-relaxed">
+                    <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-4 rounded-2xl overflow-x-auto leading-relaxed">
                       {run.logs.join('\n')}
                     </pre>
                   </div>

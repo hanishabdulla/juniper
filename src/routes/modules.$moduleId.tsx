@@ -18,7 +18,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
 import { useSessionToken } from '~/components/AuthGate'
@@ -103,14 +103,14 @@ function ModuleDetailPage() {
         </Link>
 
         {/* M3 Expressive Module Header Banner */}
-        <div className="rounded-[28px] p-6 sm:p-7 bg-[var(--md-surface-container-low)] space-y-5">
+        <div className="j-surface-edge rounded-[28px] p-6 sm:p-7 bg-[var(--md-surface-container-low)] space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
             <div className="space-y-2.5 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--md-surface-container-lowest)] font-semibold text-[var(--md-on-surface)]">
                   <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: mod.color }}
+                    className="j-mod-dot w-2.5 h-2.5 rounded-full"
+                    style={{ '--mod': mod.color } as CSSProperties}
                   />
                   {mod.code}
                 </span>

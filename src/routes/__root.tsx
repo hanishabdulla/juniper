@@ -35,7 +35,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto+Mono:wght@400;500&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght,GRAD@8..144,400..700,-200..150&family=Roboto+Mono:wght@400;500&display=swap',
       },
     ],
   }),
@@ -90,7 +90,7 @@ function MissingConvexNotice() {
           </code>{' '}
           to start Convex and generate <code>.env.local</code>:
         </p>
-        <pre className="bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs p-4 rounded-2xl overflow-x-auto">
+        <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs p-4 rounded-2xl overflow-x-auto">
           npx convex dev
         </pre>
       </div>

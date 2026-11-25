@@ -10,7 +10,7 @@ import {
   Layers,
   Search,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
 import { useSessionToken } from '~/components/AuthGate'
@@ -129,8 +129,8 @@ function LibraryPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] font-semibold">
                         <span
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{ backgroundColor: hit.moduleColor }}
+                          className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                          style={{ '--mod': hit.moduleColor } as CSSProperties}
                         />
                         {hit.moduleCode}
                       </span>
@@ -253,8 +253,8 @@ function LibraryPage() {
                         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] font-semibold">
                             <span
-                              className="w-1.5 h-1.5 rounded-full"
-                              style={{ backgroundColor: lec.moduleColor }}
+                              className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                              style={{ '--mod': lec.moduleColor } as CSSProperties}
                             />
                             {lec.moduleCode}
                           </span>
@@ -296,8 +296,8 @@ function LibraryPage() {
                       <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] font-semibold">
                           <span
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: m.moduleColor }}
+                            className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                            style={{ '--mod': m.moduleColor } as CSSProperties}
                           />
                           {m.moduleCode}
                         </span>

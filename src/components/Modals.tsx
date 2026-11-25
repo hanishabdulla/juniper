@@ -18,8 +18,8 @@ function ModalShell({
   children: ReactNode
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[28px] bg-[var(--md-surface-container-high)] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--j-scrim)] backdrop-blur-[2px]">
+      <div className="j-surface-edge w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[28px] bg-[var(--md-surface-container-high)] shadow-2xl dark:shadow-[var(--md-elev-3)]">
         <div className="flex items-start justify-between px-6 pt-6 pb-3">
           <div>
             <h2 className="font-display text-2xl font-medium text-[var(--md-on-surface)]">

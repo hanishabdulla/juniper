@@ -133,7 +133,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         >
           {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
-        <div className="w-full max-w-md rounded-[28px] bg-[var(--md-surface-container-low)] p-7 sm:p-8 shadow-sm space-y-6">
+        <div className="j-surface-edge w-full max-w-md rounded-[28px] bg-[var(--md-surface-container-low)] p-7 sm:p-8 shadow-sm dark:shadow-[var(--md-elev-2)] space-y-6">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center shrink-0">
               <Sprout className="w-6 h-6" />

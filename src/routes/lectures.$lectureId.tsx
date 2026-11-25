@@ -14,7 +14,7 @@ import {
   Search,
   Upload,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
 import { useSessionToken } from '~/components/AuthGate'
@@ -216,8 +216,8 @@ function LectureReaderPage() {
           {lecture.module && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] font-semibold">
               <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: lecture.module.color }}
+                className="j-mod-dot w-2 h-2 rounded-full"
+                style={{ '--mod': lecture.module.color } as CSSProperties}
               />
               {lecture.module.code}
             </span>

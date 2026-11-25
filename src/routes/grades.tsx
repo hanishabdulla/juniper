@@ -2,7 +2,7 @@ import { convexQuery } from '@convex-dev/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import { useSessionToken } from '~/components/AuthGate'
 
@@ -122,13 +122,13 @@ function GradesPage() {
                 {filteredItems.map((g) => (
                   <tr
                     key={g._id}
-                    className="hover:bg-[var(--md-surface-container-low)]/70 transition-colors"
+                    className="j-table-row transition-colors"
                   >
                     <td className="py-3.5 pl-5 pr-3 whitespace-nowrap align-middle">
                       <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
                         <span
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{ backgroundColor: g.moduleColor }}
+                          className="j-mod-dot w-1.5 h-1.5 rounded-full"
+                          style={{ '--mod': g.moduleColor } as CSSProperties}
                         />
                         {g.moduleCode}
                       </span>
