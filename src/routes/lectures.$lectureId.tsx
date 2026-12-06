@@ -1,7 +1,7 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useMutation } from 'convex/react'
+import { useAction, useMutation } from 'convex/react'
 import {
   ArrowLeft,
   Check,
@@ -10,15 +10,21 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Lightbulb,
+  Loader2,
+  Mic,
   Save,
   Search,
+  Sparkles,
   Upload,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { AskJuniperPanel } from '~/components/AskJuniperPanel'
 import { useSessionToken } from '~/components/AuthGate'
 import { UploadMaterialModal } from '~/components/Modals'
+import { VivaCoachModal } from '~/components/VivaCoachModal'
 import {
   formatBytes,
   formatDateShort,
@@ -58,6 +64,7 @@ function LectureReaderPage() {
 
   const updateNotes = useMutation(api.lectures.updateNotes)
   const updateTranscript = useMutation(api.lectures.updateTranscript)
+  const enrichLecture = useAction(api.openai.enrichLecture)
 
   const [findQuery, setFindQuery] = useState('')
   const [viewMode, setViewMode] = useState<'timestamped' | 'prose'>('timestamped')
@@ -66,6 +73,9 @@ function LectureReaderPage() {
   const [savingNotes, setSavingNotes] = useState(false)
   const [copiedMd, setCopiedMd] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
+  const [showViva, setShowViva] = useState(false)
+  const [enriching, setEnriching] = useState(false)
+  const [enrichError, setEnrichError] = useState<string | null>(null)
 
   useEffect(() => {
     if (lecture) {
@@ -176,6 +186,39 @@ function LectureReaderPage() {
         )}
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={enriching || !lecture.transcriptText.trim()}
+            onClick={async () => {
+              setEnriching(true)
+              setEnrichError(null)
+              try {
+                await enrichLecture({ sessionToken, lectureId: typedId })
+              } catch (err) {
+                setEnrichError(err instanceof Error ? err.message : String(err))
+              } finally {
+                setEnriching(false)
+              }
+            }}
+            className="md-btn-tonal px-3.5 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+            title="Generate summary, topics, and timestamped exam hints via OpenAI Responses API"
+          >
+            {enriching ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" />
+            )}
+            <span>{enriching ? 'Analyzing…' : lecture.aiEnrichedAt ? 'Re-analyze AI' : 'AI Enrich'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowViva(true)}
+            className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5"
+            title="Practice a spoken viva grounded in this lecture via OpenAI Realtime API"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>Practice Viva</span>
+          </button>
           <label className="md-btn-tonal px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer">
             <FileText className="w-3.5 h-3.5" />
             <span>Import .vtt / .srt</span>
@@ -201,9 +244,9 @@ function LectureReaderPage() {
               href={lecture.panoptoUrl}
               target="_blank"
               rel="noreferrer"
-              className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5"
+              className="md-btn-outlined px-4 py-2 text-xs inline-flex items-center gap-1.5"
             >
-              <span>Watch on Panopto</span>
+              <span>Panopto</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
@@ -255,6 +298,44 @@ function LectureReaderPage() {
                 {t}
               </span>
             ))}
+          </div>
+        )}
+
+        {enrichError && (
+          <div className="p-3.5 rounded-2xl bg-[var(--md-error-container)] text-[var(--md-on-error-container)] text-xs font-mono">
+            {enrichError}
+          </div>
+        )}
+
+        {lecture.examHints && lecture.examHints.length > 0 && (
+          <div className="md-card p-4 sm:p-5 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--md-on-surface)]">
+              <Lightbulb className="w-4 h-4 text-[var(--md-warning)]" />
+              <span>AI-Extracted Exam &amp; Coursework Hints</span>
+              <span className="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]">
+                Responses API
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {lecture.examHints.map((h, i) => (
+                <div
+                  key={i}
+                  className="p-3 rounded-2xl bg-[var(--md-surface-container-lowest)] flex items-start gap-2.5 text-xs"
+                >
+                  {typeof h.timestampSeconds === 'number' && (
+                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] shrink-0">
+                      {formatTimestamp(h.timestampSeconds)}
+                    </span>
+                  )}
+                  <div className="space-y-0.5">
+                    <span className="uppercase font-mono text-[10px] text-[var(--md-primary)] font-semibold">
+                      {h.category}
+                    </span>
+                    <p className="text-[var(--md-on-surface)] leading-relaxed">{h.hint}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -338,8 +419,17 @@ function LectureReaderPage() {
           </div>
         </div>
 
-        {/* Right Side Sheet: Notes + Linked Slides */}
+        {/* Right Side Sheet: Ask Juniper + Notes + Linked Slides */}
         <div className="lg:col-span-4 space-y-5">
+          <AskJuniperPanel
+            lectureId={lecture._id}
+            moduleId={lecture.moduleId}
+            compact
+            suggestedPrompts={[
+              'Summarise the core formulas from this lecture',
+              'What coursework traps did the lecturer warn about?',
+            ]}
+          />
           <div className="md-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold">Study notes</h2>
@@ -431,6 +521,14 @@ function LectureReaderPage() {
           moduleId={lecture.moduleId}
           lectureId={lecture._id}
           onClose={() => setShowUpload(false)}
+        />
+      )}
+      {showViva && (
+        <VivaCoachModal
+          lectureId={lecture._id}
+          moduleId={lecture.moduleId}
+          heading={`${lecture.module?.code ?? 'MODULE'} — ${lecture.title}`}
+          onClose={() => setShowViva(false)}
         />
       )}
     </div>

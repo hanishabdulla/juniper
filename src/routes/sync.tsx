@@ -4,15 +4,20 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useAction, useMutation } from 'convex/react'
 import {
   AlertTriangle,
+  BellRing,
   Bot,
   Check,
   CheckCircle2,
   Cloud,
   Copy,
+  Database,
   Download,
   ExternalLink,
+  Loader2,
   Monitor,
   Play,
+  Plus,
+  Radio,
   RefreshCw,
   Server,
   Sparkles,
@@ -22,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '@convex/_generated/api'
+import { buildJuniperDotPrompt, JUNIPER_MCP_EVENTS, JUNIPER_MCP_TOOLS } from '@convex/mcpProtocol'
 import { useSessionToken } from '~/components/AuthGate'
 import { formatDateTimeShort } from '~/lib/format'
 
@@ -48,9 +54,7 @@ function CommandRow({
   return (
     <div className="p-4 rounded-[18px] bg-[var(--md-surface-container-lowest)] space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--md-on-surface)]">
-          {title}
-        </span>
+        <span className="text-xs font-semibold text-[var(--md-on-surface)]">{title}</span>
         <button
           type="button"
           onClick={copy}
@@ -63,9 +67,7 @@ function CommandRow({
       <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs px-3.5 py-2.5 rounded-xl overflow-x-auto">
         {command}
       </pre>
-      <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
-        {note}
-      </p>
+      <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">{note}</p>
     </div>
   )
 }
@@ -81,6 +83,12 @@ function SyncHubPage() {
   const { data: kernelStatus } = useQuery(
     convexQuery(api.kernel.getWorker, { sessionToken }),
   )
+  const { data: mcpStatus } = useQuery(
+    convexQuery(api.mcp.getStatus, { sessionToken }),
+  )
+  const { data: aiStatus } = useQuery(
+    convexQuery(api.openai.getAiStatus, { sessionToken }),
+  )
 
   const seedDemo = useMutation(api.seed.seedLeedsDemo)
   const clearAll = useMutation(api.seed.clearAll)
@@ -90,9 +98,25 @@ function SyncHubPage() {
   const cancelCloudLogin = useAction(api.kernel.cancelCloudLogin)
   const triggerCloudSync = useAction(api.kernel.triggerCloudSync)
 
+  const registerSub = useMutation(api.mcp.registerManualSubscription)
+  const removeSub = useMutation(api.mcp.removeSubscription)
+  const triggerDemoEvent = useMutation(api.mcp.triggerDemoEvent)
+
+  const syncVectorStore = useAction(api.openai.syncVectorStore)
+  const enrichPending = useAction(api.openai.enrichPendingLectures)
+
   const [copiedContext, setCopiedContext] = useState(false)
+  const [copiedMcpUrl, setCopiedMcpUrl] = useState(false)
+  const [copiedDotPrompt, setCopiedDotPrompt] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [cloudFeedback, setCloudFeedback] = useState<string | null>(null)
+  const [aiFeedback, setAiFeedback] = useState<string | null>(null)
+  const [dotFeedback, setDotFeedback] = useState<string | null>(null)
+
+  const [subEvent, setSubEvent] = useState<string>('*')
+  const [subMode, setSubMode] = useState<'webhook' | 'poll'>('webhook')
+  const [subUrl, setSubUrl] = useState('')
+  const [subLabel, setSubLabel] = useState('ChatGPT Dot')
 
   const convexUrl = (import.meta.env.VITE_CONVEX_URL as string | undefined) ?? ''
   const convexSiteUrl =
@@ -100,19 +124,25 @@ function SyncHubPage() {
     (convexUrl.includes('.convex.cloud')
       ? convexUrl.replace('.convex.cloud', '.convex.site')
       : 'https://<your-deployment>.convex.site')
+  const mcpUrl = `${convexSiteUrl}/mcp`
+  const dotPrompt = buildJuniperDotPrompt(mcpUrl)
 
   const worker = kernelStatus?.worker
   const kernelConfigured = kernelStatus?.configured ?? false
   const liveViewUrl = worker?.liveViewUrl
 
-  async function runCloudAction(name: string, fn: () => Promise<unknown>, successMsg: string) {
+  async function runAction(
+    name: string,
+    fn: () => Promise<string>,
+    onFeedback: (msg: string) => void,
+  ) {
     setBusy(name)
-    setCloudFeedback(null)
+    onFeedback('')
     try {
-      await fn()
-      setCloudFeedback(successMsg)
+      const msg = await fn()
+      onFeedback(msg)
     } catch (err) {
-      setCloudFeedback(err instanceof Error ? err.message : String(err))
+      onFeedback(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(null)
     }
@@ -140,17 +170,337 @@ function SyncHubPage() {
     <div className="space-y-7">
       <div>
         <div className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] text-xs font-medium mb-2.5">
-          Sync &amp; Agent Context
+          Sync · OpenAI · ChatGPT Dots
         </div>
         <h1 className="font-display text-4xl font-semibold">
-          Minerva &amp; Panopto Sync
+          Sync, OpenAI &amp; Dots Hub
         </h1>
         <p className="text-sm text-[var(--md-on-surface-variant)] mt-1 max-w-2xl">
-          Automated daily scraping from your always-on Orange Pi over Tailscale (with optional Kernel Cloud Browser fallback) straight into Convex Cloud.
+          Connect Juniper to your always-on ChatGPT Dot via Remote MCP + MCP Events, manage OpenAI Vector Store indexing, and run Minerva + Panopto sync from your laptop, Linux host, or cloud browser.
         </p>
       </div>
 
-      {/* Two-column: Orange Pi Worker + AI Agent Context */}
+      {/* Layer 1: ChatGPT Dots + Remote MCP + MCP Events */}
+      <section className="j-feature-card rounded-[28px] p-6 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div
+              className="j-feature-icon w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
+            >
+              <Radio className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-2xl font-semibold">
+                  ChatGPT Dots · Remote MCP &amp; Events
+                </h2>
+                <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--md-surface-container-lowest)]/80 text-[var(--md-on-surface)]">
+                  {JUNIPER_MCP_TOOLS.length} tools · {JUNIPER_MCP_EVENTS.length} events · 3 Apps SDK widgets
+                </span>
+              </div>
+              <p className="text-xs opacity-90 dark:text-[var(--md-on-surface-variant)] dark:opacity-100 mt-1 max-w-2xl leading-relaxed">
+                Add this URL in <strong>ChatGPT → Settings → Apps &amp; Connectors → Add Custom MCP Server</strong> (with Developer Mode enabled). Your ChatGPT Dot can read transcripts &amp; grades, render inline Juniper widgets, write study notes back into Juniper, and wake up proactively on sync events.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(mcpUrl)
+                setCopiedMcpUrl(true)
+                setTimeout(() => setCopiedMcpUrl(false), 1800)
+              }}
+              className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              {copiedMcpUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedMcpUrl ? 'Copied MCP URL' : 'Copy /mcp URL'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(dotPrompt)
+                setCopiedDotPrompt(true)
+                setTimeout(() => setCopiedDotPrompt(false), 1800)
+              }}
+              className="px-4 py-2 rounded-full text-xs font-medium bg-[var(--md-surface-container-lowest)]/85 text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-lowest)] inline-flex items-center gap-1.5 transition-colors"
+            >
+              {copiedDotPrompt ? <Check className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
+              <span>{copiedDotPrompt ? 'Copied Dot Prompt' : 'Copy Juniper Dot Prompt'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Endpoint + Live Event Triggers */}
+          <div className="lg:col-span-6 space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--md-surface-container-lowest)]/90 text-[var(--md-on-surface)] space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                <span>Streamable HTTP MCP Endpoint</span>
+                <span>
+                  {mcpStatus?.mcpTokenProtected ? 'Bearer / ?token= auth' : 'Open (set JUNIPER_MCP_TOKEN to lock)'}
+                </span>
+              </div>
+              <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-3 rounded-xl overflow-x-auto">
+{`${mcpUrl}
+${convexSiteUrl}/.well-known/oauth-protected-resource`}
+              </pre>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[var(--md-surface-container-lowest)]/90 text-[var(--md-on-surface)] space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <BellRing className="w-4 h-4 text-[var(--md-primary)]" />
+                <span>Emit Live MCP Event to Subscribed Dots</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {JUNIPER_MCP_EVENTS.map((ev) => (
+                  <button
+                    key={ev.name}
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      runAction(
+                        `evt-${ev.name}`,
+                        async () => {
+                          const r = await triggerDemoEvent({ sessionToken, eventName: ev.name })
+                          return `Dispatched ${ev.name}: ${r.summary}`
+                        },
+                        setDotFeedback,
+                      )
+                    }
+                    className="md-btn-tonal px-3 py-1.5 text-[11px] font-mono disabled:opacity-40"
+                  >
+                    {ev.name.replace('juniper.', '')}
+                  </button>
+                ))}
+              </div>
+              {dotFeedback && (
+                <div className="text-[11px] font-mono text-[var(--md-primary)]">{dotFeedback}</div>
+              )}
+            </div>
+          </div>
+
+          {/* Subscriptions + Recent Events */}
+          <div className="lg:col-span-6 space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--md-surface-container-lowest)]/90 text-[var(--md-on-surface)] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold">
+                  Active Dot Event Subscriptions ({mcpStatus?.subscriptions.length ?? 0})
+                </span>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  await registerSub({
+                    sessionToken,
+                    eventName: subEvent,
+                    deliveryMode: subMode,
+                    callbackUrl: subMode === 'webhook' ? subUrl : undefined,
+                    label: subLabel || 'ChatGPT Dot',
+                  })
+                  setSubUrl('')
+                  setDotFeedback(`Subscribed "${subLabel || 'ChatGPT Dot'}" to ${subEvent}.`)
+                }}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2"
+              >
+                <select
+                  value={subEvent}
+                  onChange={(e) => setSubEvent(e.target.value)}
+                  className="md-input h-9 px-3 text-xs sm:col-span-4"
+                >
+                  <option value="*">All events (*)</option>
+                  {JUNIPER_MCP_EVENTS.map((ev) => (
+                    <option key={ev.name} value={ev.name}>
+                      {ev.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={subMode}
+                  onChange={(e) => setSubMode(e.target.value as 'webhook' | 'poll')}
+                  className="md-input h-9 px-3 text-xs sm:col-span-3"
+                >
+                  <option value="webhook">Webhook</option>
+                  <option value="poll">Poll</option>
+                </select>
+                <input
+                  value={subMode === 'webhook' ? subUrl : subLabel}
+                  onChange={(e) =>
+                    subMode === 'webhook' ? setSubUrl(e.target.value) : setSubLabel(e.target.value)
+                  }
+                  placeholder={subMode === 'webhook' ? 'https://webhook-url…' : 'Subscriber label'}
+                  className="md-input h-9 px-3 text-xs sm:col-span-3"
+                />
+                <button
+                  type="submit"
+                  className="md-btn-filled h-9 px-3 text-xs inline-flex items-center justify-center gap-1 sm:col-span-2"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add</span>
+                </button>
+              </form>
+
+              {(mcpStatus?.subscriptions ?? []).length > 0 && (
+                <div className="space-y-1.5 max-h-28 overflow-y-auto">
+                  {(mcpStatus?.subscriptions ?? []).map((s) => (
+                    <div
+                      key={s.subscriptionId}
+                      className="px-3 py-2 rounded-xl bg-[var(--md-surface-container-low)] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-semibold">{s.eventName}</span>
+                        <span className="text-[var(--md-on-surface-variant)] ml-2">
+                          {s.deliveryMode} · {s.label ?? s.subscriptionId}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeSub({ sessionToken, subscriptionId: s.subscriptionId })
+                        }
+                        className="text-[var(--md-error)] hover:underline text-[11px] shrink-0"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(mcpStatus?.recentEvents ?? []).length > 0 && (
+                <div className="space-y-1 pt-1 border-t border-[var(--md-outline-variant)]/40">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--md-on-surface-variant)]">
+                    Recent MCP Event Log
+                  </div>
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {(mcpStatus?.recentEvents ?? []).slice(0, 6).map((ev) => (
+                      <div
+                        key={ev.eventId}
+                        className="text-[11px] flex items-center justify-between gap-2 py-1"
+                      >
+                        <span className="truncate">
+                          <span className="font-mono font-semibold text-[var(--md-primary)] mr-1.5">
+                            {ev.eventName.replace('juniper.', '')}
+                          </span>
+                          {ev.summary}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--md-on-surface-variant)] shrink-0">
+                          {formatDateTimeShort(ev.createdAt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Layer 2: OpenAI Platform Intelligence Status & Vector Store */}
+      <section className="md-card p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl font-semibold">
+                  OpenAI Intelligence Stack
+                </h2>
+                <span
+                  className={`text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full ${
+                    aiStatus?.configured
+                      ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                      : 'bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)]'
+                  }`}
+                >
+                  {aiStatus?.configured ? 'OPENAI_API_KEY configured' : 'Set OPENAI_API_KEY'}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
+                Responses API ({aiStatus?.models.workhorse ?? 'gpt-6.2-sol'} /{' '}
+                {aiStatus?.models.fast ?? 'gpt-6-luna'}), Realtime Viva (
+                {aiStatus?.models.realtime ?? 'gpt-realtime-2.1'}), Vector Store File Search, and{' '}
+                <code className="font-mono">@openai/agents</code>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() =>
+                runAction(
+                  'vector-sync',
+                  async () => {
+                    const r = await syncVectorStore({ sessionToken })
+                    return `Synced Vector Store (${r.vectorStoreId}): +${r.uploadedLectures} lectures, +${r.uploadedMaterials} files.`
+                  },
+                  setAiFeedback,
+                )
+              }
+              className="md-btn-tonal px-4 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+            >
+              {busy === 'vector-sync' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Database className="w-3.5 h-3.5" />
+              )}
+              <span>
+                Index Vector Store ({aiStatus?.stats.indexedLectures ?? 0}/
+                {aiStatus?.stats.totalLecturesWithTranscript ?? 0})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() =>
+                runAction(
+                  'enrich-all',
+                  async () => {
+                    const r = await enrichPending({ sessionToken, limit: 5 })
+                    return `Enriched ${r.enriched} lecture(s) with AI summaries & exam hints${r.failed > 0 ? ` (${r.failed} failed)` : ''}.`
+                  },
+                  setAiFeedback,
+                )
+              }
+              className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+            >
+              {busy === 'enrich-all' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              <span>
+                Enrich Lectures ({aiStatus?.stats.enrichedLectures ?? 0}/
+                {aiStatus?.stats.totalLecturesWithTranscript ?? 0})
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {!aiStatus?.configured && (
+          <CommandRow
+            title="Enable all OpenAI layers in Convex"
+            command={`npx convex env set OPENAI_API_KEY "sk-your-key"\nnpx convex env set JUNIPER_MCP_TOKEN "$(openssl rand -hex 24)"`}
+            note="Optionally override models with OPENAI_MODEL, OPENAI_FAST_MODEL, or OPENAI_REALTIME_MODEL in Convex env vars."
+          />
+        )}
+
+        {aiFeedback && (
+          <div className="p-3.5 rounded-2xl bg-[var(--md-surface-container-highest)] text-xs font-mono">
+            {aiFeedback}
+          </div>
+        )}
+      </section>
+
+      {/* Two-column: Self-Hosted Sync Worker + Markdown Context & Workspace Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 md-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -160,53 +510,47 @@ function SyncHubPage() {
               </div>
               <div>
                 <h2 className="font-display text-xl font-semibold">
-                  Orange Pi Worker
+                  Deterministic LMS &amp; Panopto Sync
                 </h2>
                 <div className="text-xs font-mono text-[var(--md-on-surface-variant)]">
-                  orangepi@100.78.174.1 · daily 07:30 cron
+                  Local laptop · macOS launchd · Self-hosted Raspberry/Orange Pi
                 </div>
               </div>
             </div>
-            <span className="text-[11px] font-mono font-medium px-3 py-1 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
-              Active
-            </span>
           </div>
 
           <div className="space-y-3">
             <CommandRow
-              title="1. Sign in to Leeds SSO + MFA over Tailscale"
-              command="npm run pi:login"
-              note="Starts the live interactive Chrome login portal at http://100.78.174.1:7788 (Tailscale-only) using the Pi's persistent /usr/bin/chromium profile."
+              title="1. Sign in locally (one-time SSO + MFA)"
+              command="npm run sync:login"
+              note="Opens headed Chromium and caches your university SSO cookies locally in ~/.juniper/browser-profile."
             />
             <CommandRow
-              title="2. Run Minerva + Panopto sync now"
-              command="npm run pi:sync"
-              note="Scrapes active Leeds modules, slides, announcements, deadlines, and UK Panopto transcripts (language=1) straight into Convex Cloud."
+              title="2. Run Minerva + Panopto sync"
+              command="npm run sync"
+              note="Scrapes active modules, slides, grades, announcements, deadlines, and UK Panopto transcripts into Convex — automatically firing MCP Events to your ChatGPT Dot."
             />
             <CommandRow
-              title="3. Redeploy script updates or view daily cron logs"
-              command={`npm run pi:deploy\nnpm run pi:logs`}
-              note="Updates ~/juniper-sync on 100.78.174.1 and tails ~/juniper-sync/sync.log."
+              title="3. Optional: Deploy to an always-on Linux box / Pi"
+              command={`JUNIPER_SSH_HOST=user@your-host npm run pi:deploy\nJUNIPER_SSH_HOST=user@your-host npm run pi:sync`}
+              note="Installs Node 22 + daily 07:30 cron job on any Tailscale/SSH Linux machine. Or run `npm run sync:schedule` on macOS."
             />
           </div>
         </div>
 
-        {/* Right column: Agent Context + Workspace Controls */}
+        {/* Right column: Context Export + Workspace Controls */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="j-feature-card rounded-[24px] p-6 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] space-y-4">
+          <div className="md-card p-6 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div
-                className="j-feature-icon w-10 h-10 rounded-2xl flex items-center justify-center"
-                style={{ backgroundColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
-              >
+              <div className="w-10 h-10 rounded-2xl bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] flex items-center justify-center">
                 <Bot className="w-5 h-5" />
               </div>
               <h2 className="font-display text-xl font-semibold">
-                AI Agent Context Feed
+                Markdown &amp; REST Context Feed
               </h2>
             </div>
-            <p className="text-xs opacity-90 dark:text-[var(--md-on-surface-variant)] dark:opacity-100 leading-relaxed">
-              Give Claude, ChatGPT, or Codex instant access to all your Leeds modules, deadlines, announcements, and lecture transcripts.
+            <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
+              Prefer a raw Markdown snapshot or JSON feed for Codex CLI, Claude, or custom scripts? Copy or curl it anytime.
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -225,30 +569,23 @@ function SyncHubPage() {
               <button
                 type="button"
                 onClick={handleDownloadContext}
-                className="px-4 py-2 rounded-full text-xs font-medium bg-[var(--md-surface-container-lowest)]/85 text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-lowest)] inline-flex items-center gap-1.5 transition-colors"
+                className="md-btn-tonal px-4 py-2 text-xs inline-flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download .md</span>
               </button>
             </div>
 
-            <div className="space-y-1.5 pt-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider opacity-75">
-                Live HTTP Endpoint
-              </div>
-              <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-3.5 rounded-2xl overflow-x-auto">
+            <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-[11px] p-3.5 rounded-2xl overflow-x-auto">
 {`curl "${convexSiteUrl}/api/context"
-curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
-              </pre>
-            </div>
+curl "${convexSiteUrl}/api/context?module=COMP3611&format=json"`}
+            </pre>
           </div>
 
           <div className="md-card p-5 space-y-3">
-            <h3 className="font-display text-lg font-semibold">
-              Workspace data
-            </h3>
+            <h3 className="font-display text-lg font-semibold">Workspace data</h3>
             <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
-              Load demo modules or clear all synced data before a fresh sync.
+              Load University of Leeds demo modules for testing or clear all synced data before a fresh sync.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -312,7 +649,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 </span>
               </div>
               <p className="text-xs text-[var(--md-on-surface-variant)]">
-                Optional serverless browser fallback if your Orange Pi is ever offline.
+                Optional serverless cloud browser for daily automatic scraping without keeping a Pi or laptop online.
               </p>
             </div>
           </div>
@@ -361,10 +698,13 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                   type="button"
                   disabled={busy !== null}
                   onClick={() =>
-                    runCloudAction(
+                    runAction(
                       'finish-login',
-                      () => finishCloudLogin({ sessionToken }),
-                      'Saved Leeds Chrome profile to Kernel.',
+                      async () => {
+                        await finishCloudLogin({ sessionToken })
+                        return 'Saved Chrome profile to Kernel.'
+                      },
+                      setCloudFeedback,
                     )
                   }
                   className="md-btn-filled px-4 py-1.5 text-xs"
@@ -401,7 +741,14 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
               type="button"
               disabled={busy !== null}
               onClick={() =>
-                runCloudAction('cloud-login', () => startCloudLogin({ sessionToken }), 'Cloud browser opened.')
+                runAction(
+                  'cloud-login',
+                  async () => {
+                    await startCloudLogin({ sessionToken })
+                    return 'Cloud browser opened.'
+                  },
+                  setCloudFeedback,
+                )
               }
               className="md-btn-tonal px-4 py-2 text-xs inline-flex items-center gap-1.5"
             >
@@ -412,7 +759,14 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
               type="button"
               disabled={busy !== null}
               onClick={() =>
-                runCloudAction('cloud-sync', () => triggerCloudSync({ sessionToken }), 'Kernel sync complete.')
+                runAction(
+                  'cloud-sync',
+                  async () => {
+                    await triggerCloudSync({ sessionToken })
+                    return 'Kernel sync complete.'
+                  },
+                  setCloudFeedback,
+                )
               }
               className="md-btn-filled px-4 py-2 text-xs inline-flex items-center gap-1.5"
             >
@@ -424,7 +778,14 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
                 type="button"
                 disabled={busy !== null}
                 onClick={() =>
-                  runCloudAction('cancel-login', () => cancelCloudLogin({ sessionToken }), 'Session closed.')
+                  runAction(
+                    'cancel-login',
+                    async () => {
+                      await cancelCloudLogin({ sessionToken })
+                      return 'Session closed.'
+                    },
+                    setCloudFeedback,
+                  )
                 }
                 className="md-btn-outlined px-4 py-2 text-xs inline-flex items-center gap-1.5"
               >
@@ -437,7 +798,7 @@ curl "${convexSiteUrl}/api/context?module=COMP2870&format=json"`}
           <CommandRow
             title="Optional: Add KERNEL_API_KEY in Convex"
             command={`npx convex env set KERNEL_API_KEY "your_kernel_api_key"`}
-            note="Only needed if you also want cloud-browser sync from kernel.sh alongside your Orange Pi."
+            note="Only needed if you want serverless cloud-browser sync from kernel.sh without running a local/Pi worker."
           />
         )}
       </section>

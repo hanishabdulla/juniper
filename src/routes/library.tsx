@@ -1,18 +1,22 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useAction } from 'convex/react'
 import {
   Check,
   Clock,
+  Database,
   Download,
   ExternalLink,
   FileText,
   Layers,
+  Loader2,
   Search,
 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
+import { AskJuniperPanel } from '~/components/AskJuniperPanel'
 import { useSessionToken } from '~/components/AuthGate'
 import {
   formatBytes,
@@ -31,6 +35,13 @@ function LibraryPage() {
   const [moduleFilter, setModuleFilter] = useState<string>('')
   const [browseTab, setBrowseTab] = useState<'transcripts' | 'materials'>(
     'transcripts',
+  )
+  const [indexing, setIndexing] = useState(false)
+  const [indexMsg, setIndexMsg] = useState<string | null>(null)
+
+  const syncVectorStore = useAction(api.openai.syncVectorStore)
+  const { data: aiStatus } = useQuery(
+    convexQuery(api.openai.getAiStatus, { sessionToken }),
   )
 
   const typedModuleId = moduleFilter ? (moduleFilter as Id<'modules'>) : undefined
@@ -70,17 +81,61 @@ function LibraryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] text-xs font-medium mb-2.5">
-          Knowledge Archive
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] text-xs font-medium mb-2.5">
+            Knowledge Archive · OpenAI File Search
+          </div>
+          <h1 className="font-display text-4xl font-semibold">
+            Transcripts &amp; Slides
+          </h1>
+          <p className="text-sm text-[var(--md-on-surface-variant)] mt-1">
+            Ask Juniper with OpenAI Responses API + File Search, or run instant keyword search across every transcript and slide deck.
+          </p>
         </div>
-        <h1 className="font-display text-4xl font-semibold">
-          Transcripts &amp; Slides
-        </h1>
-        <p className="text-sm text-[var(--md-on-surface-variant)] mt-1">
-          Full-text search across every Panopto lecture transcript, slide deck, and worksheet.
-        </p>
+
+        <button
+          type="button"
+          disabled={indexing}
+          onClick={async () => {
+            setIndexing(true)
+            setIndexMsg(null)
+            try {
+              const res = await syncVectorStore({ sessionToken })
+              setIndexMsg(
+                `Indexed ${res.totalIndexedLectures} transcripts & ${res.totalIndexedMaterials} files in OpenAI Vector Store (${res.vectorStoreId.slice(0, 12)}…).`,
+              )
+            } catch (err) {
+              setIndexMsg(err instanceof Error ? err.message : String(err))
+            } finally {
+              setIndexing(false)
+            }
+          }}
+          className="md-btn-tonal px-4 py-2.5 text-xs inline-flex items-center gap-2 shrink-0 disabled:opacity-50"
+        >
+          {indexing ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Database className="w-4 h-4" />
+          )}
+          <span>
+            {indexing
+              ? 'Indexing Vector Store…'
+              : aiStatus?.vectorStore?.vectorStoreId
+                ? `Sync Vector Store (${aiStatus.stats.indexedLectures}/${aiStatus.stats.totalLecturesWithTranscript})`
+                : 'Index for File Search'}
+          </span>
+        </button>
       </div>
+
+      {indexMsg && (
+        <div className="px-4 py-3 rounded-2xl bg-[var(--md-surface-container-high)] text-xs font-mono">
+          {indexMsg}
+        </div>
+      )}
+
+      {/* Ask Juniper (Responses API + Vector Store File Search) */}
+      <AskJuniperPanel moduleId={typedModuleId} />
 
       {/* M3 Full-Pill Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3">

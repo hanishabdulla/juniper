@@ -17,13 +17,14 @@
     "sync:import": "tsx scripts/sync/cli.ts --import",
     "sync:schedule": "tsx scripts/sync/cli.ts --install-schedule",
     "pi:deploy": "bash scripts/pi/deploy.sh",
-    "pi:login": "ssh -t orangepi@100.78.174.1 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run login'",
-    "pi:sync": "ssh orangepi@100.78.174.1 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run sync'",
-    "pi:logs": "ssh orangepi@100.78.174.1 'tail -n 60 ~/juniper-sync/sync.log 2>/dev/null || echo No sync logs yet'"
+    "pi:login": "ssh -t \"${JUNIPER_SSH_HOST:?Set JUNIPER_SSH_HOST=user@host}\" 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run login'",
+    "pi:sync": "ssh \"${JUNIPER_SSH_HOST:?Set JUNIPER_SSH_HOST=user@host}\" 'export PATH=$HOME/local/node/bin:$PATH; cd ~/juniper-sync && npm run sync'",
+    "pi:logs": "ssh \"${JUNIPER_SSH_HOST:?Set JUNIPER_SSH_HOST=user@host}\" 'tail -n 60 ~/juniper-sync/sync.log 2>/dev/null || echo No sync logs yet'"
   },
   "dependencies": {
     "@convex-dev/react-query": "^0.1.0",
     "@onkernel/sdk": "^0.154.0",
+    "@openai/agents": "^0.23.1",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.7",
@@ -33,7 +34,8 @@
     "nitro": "^3.0.261103-rc",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: '/planner', label: 'Planner', shortLabel: 'Planner', icon: CalendarClock },
     { to: '/grades', label: 'Grades', shortLabel: 'Grades', icon: GraduationCap },
     { to: '/library', label: 'Library', shortLabel: 'Library', icon: FolderSearch },
-    { to: '/sync', label: 'Sync & Context', shortLabel: 'Sync', icon: RefreshCw },
+    { to: '/sync', label: 'Sync & Dots', shortLabel: 'Dots', icon: RefreshCw },
   ]
 
   const drawerContent = (
@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Juniper
             </div>
             <div className="text-[11px] font-mono text-[var(--md-on-surface-variant)] mt-1">
-              Leeds · Minerva
+              {(import.meta.env.VITE_UNIVERSITY_SHORT as string | undefined) || 'Leeds · Minerva'}
             </div>
           </div>
         </Link>
@@ -232,7 +232,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </div>
             <div className="text-[11px] font-mono text-[var(--md-on-surface-variant)] mt-0.5 truncate">
-              {lastRun ? formatDateTimeShort(lastRun.startedAt) : 'Orange Pi · 07:30'}
+              {lastRun ? formatDateTimeShort(lastRun.startedAt) : 'Daily sync · 07:30'}
             </div>
           </div>
           <RefreshCw className="w-4 h-4 text-[var(--md-on-surface-variant)] shrink-0" />

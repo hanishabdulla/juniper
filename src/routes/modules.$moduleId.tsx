@@ -14,6 +14,7 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  Mic,
   Plus,
   Trash2,
   Upload,
@@ -27,6 +28,7 @@ import {
   AddLectureModal,
   UploadMaterialModal,
 } from '~/components/Modals'
+import { VivaCoachModal } from '~/components/VivaCoachModal'
 import {
   formatBytes,
   formatDateShort,
@@ -62,6 +64,7 @@ function ModuleDetailPage() {
   const [showAddLecture, setShowAddLecture] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [showAddDeadline, setShowAddDeadline] = useState(false)
+  const [showViva, setShowViva] = useState(false)
   const [copied, setCopied] = useState(false)
 
   async function handleCopyContext() {
@@ -163,6 +166,15 @@ function ModuleDetailPage() {
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => setShowViva(true)}
+                className="md-btn-filled px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
+                title="Practice a spoken viva across this module via OpenAI Realtime API"
+              >
+                <Mic className="w-4 h-4" />
+                <span>Practice Viva</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleCopyContext}
                 className="md-btn-tonal px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
                 title="Copy all lectures, transcripts, slides & deadlines as Markdown for AI agents"
@@ -181,7 +193,7 @@ function ModuleDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowAddLecture(true)}
-                className="md-btn-filled px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
+                className="md-btn-tonal px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add lecture</span>
@@ -595,6 +607,13 @@ function ModuleDetailPage() {
           modules={allModules ?? []}
           defaultModuleId={typedId}
           onClose={() => setShowAddDeadline(false)}
+        />
+      )}
+      {showViva && (
+        <VivaCoachModal
+          moduleId={typedId}
+          heading={`${mod.code} — ${mod.name}`}
+          onClose={() => setShowViva(false)}
         />
       )}
     </div>

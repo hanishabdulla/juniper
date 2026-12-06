@@ -37,6 +37,12 @@ export const priorityValidator = v.union(
   v.literal('high'),
 )
 
+export const examHintValidator = v.object({
+  timestampSeconds: v.optional(v.number()),
+  hint: v.string(),
+  category: v.string(), // exam | coursework | formula | pitfall | reading
+})
+
 export default defineSchema({
   modules: defineTable({
     code: v.string(),
@@ -67,6 +73,9 @@ export default defineSchema({
     transcriptFormat: v.optional(v.string()), // vtt | srt | txt | manual
     summary: v.optional(v.string()),
     topics: v.array(v.string()),
+    examHints: v.optional(v.array(examHintValidator)),
+    aiEnrichedAt: v.optional(v.number()),
+    openaiFileId: v.optional(v.string()),
     notes: v.optional(v.string()),
     updatedAt: v.number(),
   })
@@ -95,6 +104,7 @@ export default defineSchema({
     externalId: v.optional(v.string()),
     contentHash: v.optional(v.string()),
     extractedText: v.optional(v.string()),
+    openaiFileId: v.optional(v.string()),
     weekNumber: v.optional(v.number()),
     uploadedAt: v.number(),
   })
@@ -204,4 +214,95 @@ export default defineSchema({
     createdAt: v.number(),
     expiresAt: v.number(),
   }).index('by_token_hash', ['tokenHash']),
+
+  mcpEventSubscriptions: defineTable({
+    subscriptionId: v.string(),
+    eventName: v.string(),
+    deliveryMode: v.union(v.literal('webhook'), v.literal('poll')),
+    callbackUrl: v.optional(v.string()),
+    signingSecret: v.optional(v.string()),
+    filterModuleCode: v.optional(v.string()),
+    label: v.optional(v.string()),
+    active: v.boolean(),
+    createdAt: v.number(),
+    lastDeliveredAt: v.optional(v.number()),
+  })
+    .index('by_subscription_id', ['subscriptionId'])
+    .index('by_event_name', ['eventName']),
+
+  mcpEvents: defineTable({
+    eventId: v.string(),
+    eventName: v.string(),
+    moduleCode: v.optional(v.string()),
+    summary: v.string(),
+    payloadJson: v.string(),
+    createdAt: v.number(),
+    deliveries: v.array(
+      v.object({
+        subscriptionId: v.string(),
+        status: v.string(), // delivered | failed | queued_poll
+        statusCode: v.optional(v.number()),
+        deliveredAt: v.number(),
+        error: v.optional(v.string()),
+      }),
+    ),
+  })
+    .index('by_event_id', ['eventId'])
+    .index('by_created', ['createdAt']),
+
+  openaiState: defineTable({
+    key: v.string(),
+    vectorStoreId: v.optional(v.string()),
+    vectorStoreName: v.optional(v.string()),
+    indexedLectureCount: v.number(),
+    indexedMaterialCount: v.number(),
+    lastIndexedAt: v.optional(v.number()),
+    lastError: v.optional(v.string()),
+    updatedAt: v.number(),
+  }).index('by_key', ['key']),
+
+  revisionPlans: defineTable({
+    title: v.string(),
+    focusModuleCode: v.optional(v.string()),
+    daysAhead: v.number(),
+    summary: v.string(),
+    agentTrace: v.array(
+      v.object({
+        agent: v.string(),
+        role: v.string(),
+        outputSummary: v.string(),
+      }),
+    ),
+    sessions: v.array(
+      v.object({
+        dayLabel: v.string(),
+        moduleCode: v.string(),
+        title: v.string(),
+        durationMinutes: v.number(),
+        focus: v.string(),
+        linkedLectureTitle: v.optional(v.string()),
+        priority: priorityValidator,
+      }),
+    ),
+    createdAt: v.number(),
+  }).index('by_created', ['createdAt']),
+
+  vivaSessions: defineTable({
+    lectureId: v.optional(v.id('lectures')),
+    moduleId: v.optional(v.id('modules')),
+    title: v.string(),
+    startedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    transcript: v.array(
+      v.object({
+        role: v.union(v.literal('user'), v.literal('assistant')),
+        text: v.string(),
+        at: v.number(),
+      }),
+    ),
+    weakTopics: v.array(v.string()),
+    scoreNote: v.optional(v.string()),
+  })
+    .index('by_started', ['startedAt'])
+    .index('by_lecture', ['lectureId']),
 })

@@ -20,9 +20,9 @@ import {
 } from '../src/lib/parsers'
 
 const KERNEL_API_BASE = 'https://api.onkernel.com'
-const DEFAULT_PROFILE_NAME = 'juniper-leeds'
-const MINERVA_BASE = 'https://minerva.leeds.ac.uk'
-const PANOPTO_BASE = 'https://leeds.cloud.panopto.eu'
+const DEFAULT_PROFILE_NAME = process.env.JUNIPER_PROFILE_NAME || 'juniper-leeds'
+const MINERVA_BASE = process.env.MINERVA_BASE_URL || 'https://minerva.leeds.ac.uk'
+const PANOPTO_BASE = process.env.PANOPTO_BASE_URL || 'https://leeds.cloud.panopto.eu'
 
 function getKernelApiKey(): string {
   const key = process.env.KERNEL_API_KEY

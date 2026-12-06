@@ -84,11 +84,8 @@ function MissingConvexNotice() {
           Connect your Convex backend
         </h1>
         <p className="text-sm text-[var(--md-on-surface-variant)] leading-relaxed">
-          <code>VITE_CONVEX_URL</code> is not set yet. Run the command below in{' '}
-          <code className="font-mono text-xs bg-[var(--md-surface-container-high)] px-2 py-0.5 rounded-md">
-            ~/code/juniper
-          </code>{' '}
-          to start Convex and generate <code>.env.local</code>:
+          <code>VITE_CONVEX_URL</code> is not set yet. Run the command below in your project
+          folder to start Convex and generate <code>.env.local</code>:
         </p>
         <pre className="j-code bg-[var(--md-inverse-surface)] text-[var(--md-inverse-on-surface)] font-mono text-xs p-4 rounded-2xl overflow-x-auto">
           npx convex dev

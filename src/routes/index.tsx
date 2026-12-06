@@ -76,7 +76,7 @@ function OverviewPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] text-xs font-medium mb-3">
-            <span>University of Leeds · 2026/27</span>
+            <span>{(import.meta.env.VITE_UNIVERSITY_NAME as string | undefined) || 'University of Leeds'} · 2026/27</span>
           </div>
           <h1 className="font-display text-4xl sm:text-[44px] leading-[1.1] font-semibold text-[var(--md-on-surface)]">
             Today in Juniper
@@ -117,7 +117,7 @@ function OverviewPage() {
               Sync your Leeds modules
             </h2>
             <p className="text-sm opacity-90 leading-relaxed">
-              Run <code className="font-mono text-xs bg-black/10 px-1.5 py-0.5 rounded-md">npm run pi:sync</code> to pull your real Minerva &amp; Panopto data, or seed demo modules to explore.
+              Run <code className="font-mono text-xs bg-black/10 px-1.5 py-0.5 rounded-md">npm run sync</code> to pull your real Minerva &amp; Panopto data, or seed demo modules to explore.
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">

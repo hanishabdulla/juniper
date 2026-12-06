@@ -101,7 +101,7 @@ function GradesPage() {
         <div className="md-card p-12 text-center space-y-2">
           <div className="font-display text-xl font-semibold">No grades in this view</div>
           <p className="text-xs text-[var(--md-on-surface-variant)]">
-            Run <code className="font-mono">npm run pi:sync</code> to pull your latest Minerva gradebook marks.
+            Run <code className="font-mono">npm run sync</code> to pull your latest Minerva gradebook marks.
           </p>
         </div>
       ) : (
