@@ -1,4 +1,5 @@
 import { v } from 'convex/values'
+import { internal } from './_generated/api'
 import { internalMutation, internalQuery, query } from './_generated/server'
 import type { Id } from './_generated/dataModel'
 import { requireAuth } from './auth'
@@ -318,6 +319,7 @@ export const upsertBatch = internalMutation({
       }
 
       let lectureId: Id<'lectures'>
+      let isNewLecture = false
       if (existing) {
         const hasNewTranscript = l.transcriptText.trim().length > 0
         await ctx.db.patch(existing._id, {
@@ -339,6 +341,7 @@ export const upsertBatch = internalMutation({
         })
         lectureId = existing._id
       } else {
+        isNewLecture = true
         lectureId = await ctx.db.insert('lectures', {
           moduleId,
           title: l.title.trim(),
@@ -353,6 +356,26 @@ export const upsertBatch = internalMutation({
           summary: l.summary,
           topics: l.topics ?? [],
           updatedAt: now,
+        })
+      }
+
+      if (isNewLecture && l.transcriptText.trim().length > 40) {
+        const code = l.moduleCode.trim().toUpperCase()
+        const wordCount = l.transcriptText.trim().split(/\s+/).length
+        await ctx.scheduler.runAfter(0, internal.mcp.recordEventInternal, {
+          eventName: 'juniper.lecture.synced',
+          moduleCode: code,
+          summary: `New lecture synced: ${code} — ${l.title.trim()} (${wordCount} words)`,
+          payloadJson: JSON.stringify({
+            lectureId,
+            moduleCode: code,
+            title: l.title.trim(),
+            wordCount,
+            panoptoUrl: l.panoptoUrl ?? null,
+          }),
+        })
+        await ctx.scheduler.runAfter(0, internal.openai.autoEnrichLecture, {
+          lectureId,
         })
       }
 
@@ -485,7 +508,7 @@ export const upsertBatch = internalMutation({
           sourceUrl: a.sourceUrl ?? existing.sourceUrl,
         })
       } else {
-        await ctx.db.insert('announcements', {
+        const annId = await ctx.db.insert('announcements', {
           moduleId,
           title: a.title.trim(),
           body: a.body,
@@ -493,6 +516,18 @@ export const upsertBatch = internalMutation({
           externalId: a.externalId,
           sourceUrl: a.sourceUrl,
           isRead: false,
+        })
+        const code = a.moduleCode?.trim().toUpperCase() || 'MINERVA'
+        await ctx.scheduler.runAfter(0, internal.mcp.recordEventInternal, {
+          eventName: 'juniper.announcement.posted',
+          moduleCode: code,
+          summary: `New announcement: ${code} — ${a.title.trim()}`,
+          payloadJson: JSON.stringify({
+            announcementId: annId,
+            moduleCode: code,
+            title: a.title.trim(),
+            body: a.body.slice(0, 600),
+          }),
         })
       }
       stats.announcements++
@@ -506,6 +541,11 @@ export const upsertBatch = internalMutation({
             .withIndex('by_external_id', (q) => q.eq('externalId', g.externalId))
             .first()
         : null
+
+      const newlyGraded =
+        !g.isCalculated &&
+        g.status === 'graded' &&
+        (!existing || existing.status !== 'graded')
 
       if (existing) {
         await ctx.db.patch(existing._id, {
@@ -539,6 +579,21 @@ export const upsertBatch = internalMutation({
           feedback: g.feedback,
           externalId: g.externalId,
           updatedAt: now,
+        })
+      }
+      if (newlyGraded) {
+        const code = g.moduleCode.trim().toUpperCase()
+        await ctx.scheduler.runAfter(0, internal.mcp.recordEventInternal, {
+          eventName: 'juniper.grade.released',
+          moduleCode: code,
+          summary: `Grade released: ${code} — ${g.title.trim()}${g.displayGrade ? ` (${g.displayGrade})` : ''}`,
+          payloadJson: JSON.stringify({
+            moduleCode: code,
+            title: g.title.trim(),
+            displayGrade: g.displayGrade ?? null,
+            percentage: g.percentage ?? null,
+            feedback: g.feedback ?? null,
+          }),
         })
       }
       stats.grades++

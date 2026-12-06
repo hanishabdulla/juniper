@@ -401,10 +401,12 @@ async function main() {
   })
 
   server.listen(PORT, BIND_HOST, () => {
+    const displayHost =
+      process.env.JUNIPER_LOGIN_HOST || (BIND_HOST === '0.0.0.0' ? '<your-host-ip>' : BIND_HOST)
     console.log(`\n==========================================================`)
     console.log(`Juniper Remote Login Portal listening on port ${PORT}`)
-    console.log(`Open in your browser over Tailscale:`)
-    console.log(`  http://100.78.174.1:${PORT}`)
+    console.log(`Open in your browser over Tailscale / LAN:`)
+    console.log(`  http://${displayHost}:${PORT}`)
     console.log(`==========================================================\n`)
   })
 

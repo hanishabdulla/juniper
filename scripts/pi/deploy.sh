@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PI_HOST="${JUNIPER_PI_HOST:-orangepi@100.78.174.1}"
-REMOTE_DIR="/home/orangepi/juniper-sync"
+PI_HOST="${JUNIPER_SSH_HOST:-${JUNIPER_PI_HOST:-}}"
+if [ -z "$PI_HOST" ]; then
+  echo "Error: set JUNIPER_SSH_HOST (e.g. JUNIPER_SSH_HOST=ubuntu@100.x.y.z npm run pi:deploy)" >&2
+  exit 1
+fi
+LOGIN_HOST="${JUNIPER_LOGIN_HOST:-${PI_HOST#*@}}"
+REMOTE_DIR="${JUNIPER_REMOTE_DIR:-\$HOME/juniper-sync}"
 PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 echo "==> Deploying Juniper sync worker to ${PI_HOST}:${REMOTE_DIR}"
@@ -23,10 +28,12 @@ fi
 '
 
 # 2. Copy minimal sync runner files
+REMOTE_EXPANDED=$(ssh -o BatchMode=yes "$PI_HOST" "echo ${REMOTE_DIR}")
+
 scp -q \
   "$PROJECT_ROOT/src/lib/parsers.ts" \
   "$PROJECT_ROOT/src/lib/format.ts" \
-  "${PI_HOST}:${REMOTE_DIR}/src/lib/"
+  "${PI_HOST}:${REMOTE_EXPANDED}/src/lib/"
 
 scp -q \
   "$PROJECT_ROOT/scripts/sync/types.ts" \
@@ -38,7 +45,7 @@ scp -q \
   "$PROJECT_ROOT/scripts/sync/schedule.ts" \
   "$PROJECT_ROOT/scripts/sync/cli.ts" \
   "$PROJECT_ROOT/scripts/sync/remote-login.ts" \
-  "${PI_HOST}:${REMOTE_DIR}/scripts/sync/"
+  "${PI_HOST}:${REMOTE_EXPANDED}/scripts/sync/"
 
 # 3. Write minimal package.json, .env.local, and install deps (skipping Playwright browser download; uses /usr/bin/chromium)
 CONVEX_SITE_URL=$(grep -E '^(VITE_CONVEX_SITE_URL|CONVEX_SITE_URL)=' "$PROJECT_ROOT/.env.local" | tail -n 1 | cut -d= -f2- | tr -d '[:space:]')
@@ -62,12 +69,12 @@ ssh -o BatchMode=yes "$PI_HOST" "cat > ${REMOTE_DIR}/package.json" <<'EOF'
 }
 EOF
 
-ssh -o BatchMode=yes "$PI_HOST" "cat > ${REMOTE_DIR}/.env.local" <<EOF
+ssh -o BatchMode=yes "$PI_HOST" "cat > ${REMOTE_EXPANDED}/.env.local" <<EOF
 CONVEX_SITE_URL=${CONVEX_SITE_URL}
 JUNIPER_SYNC_TOKEN=${SYNC_TOKEN}
 MINERVA_ICAL_URL=${ICAL_URL}
 JUNIPER_CHROME_EXECUTABLE=/usr/bin/chromium
-JUNIPER_LOGIN_HOST=100.78.174.1
+JUNIPER_LOGIN_HOST=${LOGIN_HOST}
 JUNIPER_LOGIN_PORT=7788
 EOF
 
@@ -78,9 +85,9 @@ cd "$HOME/juniper-sync"
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund
 
 # Install daily 07:30 cron job (idempotent)
-CRON_CMD="30 7 * * * cd /home/orangepi/juniper-sync && PATH=/home/orangepi/local/node/bin:/usr/bin:/bin /home/orangepi/local/node/bin/npm run sync >> /home/orangepi/juniper-sync/sync.log 2>&1"
+CRON_CMD="30 7 * * * cd $HOME/juniper-sync && PATH=$HOME/local/node/bin:/usr/bin:/bin $HOME/local/node/bin/npm run sync >> $HOME/juniper-sync/sync.log 2>&1"
 (crontab -l 2>/dev/null | grep -v "juniper-sync" || true; echo "$CRON_CMD") | crontab -
-echo "Installed daily 07:30 crontab on Orange Pi:"
+echo "Installed daily 07:30 crontab:"
 crontab -l | grep juniper-sync
 '
 

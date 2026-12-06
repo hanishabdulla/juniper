@@ -16,6 +16,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import { useSessionToken } from '~/components/AuthGate'
 import { AddDeadlineModal } from '~/components/Modals'
+import { RevisionPlannerCard } from '~/components/RevisionPlannerCard'
 import { formatDateTimeShort, formatRelativeDue } from '~/lib/format'
 import { parseIcalDeadlines } from '~/lib/parsers'
 
@@ -131,6 +132,9 @@ function PlannerPage() {
         </div>
       )}
 
+      {/* Layer 4: Multi-Agent Revision Architect (@openai/agents) */}
+      <RevisionPlannerCard modules={modules ?? []} />
+
       {/* M3 Segmented Filter + Module Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="md-segmented">
@@ -177,7 +181,7 @@ function PlannerPage() {
           </div>
           <div className="font-display text-2xl font-semibold">Nothing scheduled here</div>
           <p className="text-xs text-[var(--md-on-surface-variant)]">
-            Add a deadline manually, import a Minerva calendar .ics file, or sync from the Orange Pi.
+            Add a deadline manually, import a calendar .ics file, or run <code className="font-mono">npm run sync</code>.
           </p>
         </div>
       ) : (

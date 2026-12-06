@@ -12,4 +12,12 @@ crons.daily(
   internal.kernel.scheduledCloudSync,
 )
 
+// Check for open deadlines entering the 48-hour urgency window and emit
+// `juniper.deadline.due_soon` MCP Events to subscribed ChatGPT Dots.
+crons.daily(
+  'daily-dots-deadline-alerts',
+  { hourUTC: 8, minuteUTC: 0 },
+  internal.mcp.checkDueSoonDeadlines,
+)
+
 export default crons
