@@ -2,6 +2,8 @@
 
 **An open-source, self-hosted AI academic OS for University of Leeds (and any Blackboard Ultra + Panopto university) — built for ChatGPT Dots, OpenAI Responses API, Realtime API, and `@openai/agents`.**
 
+**Live Showcase & Docs:** [`juniper.cydev.cfd`](https://juniper.cydev.cfd) · **Personal Workspace Route:** `/c` (password-locked via Convex)
+
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TanStack Start](https://img.shields.io/badge/TanStack_Start-React_19-0F172A)](https://tanstack.com/start)
 [![Convex](https://img.shields.io/badge/Backend-Convex-EE342F)](https://convex.dev)
@@ -58,8 +60,8 @@ flowchart LR
 
 | Layer | OpenAI Technology | Where It Lives | What You Can Do |
 | :--- | :--- | :--- | :--- |
-| **1. ChatGPT Dots** | **Remote MCP Server** (`Streamable HTTP`), **Apps SDK Widgets** (`text/html+skybridge`), **MCP Events (SEP-3415)** | [`convex/http.ts`](./convex/http.ts), [`convex/mcp.ts`](./convex/mcp.ts), [`convex/mcpProtocol.ts`](./convex/mcpProtocol.ts), [`src/routes/sync.tsx`](./src/routes/sync.tsx) | Connect your always-on **ChatGPT Dot** directly to Juniper (`/mcp`). Read modules, transcripts, grades, & deadlines with inline M3 widgets; let your Dot write study notes (`save_study_note`) and revision milestones (`create_custom_deadline`) back into Juniper; wake your Dot automatically when new lectures, notices, grades, or 48h deadlines arrive. |
-| **2. Grounded Study Intelligence** | **Responses API** (`gpt-6.2-sol`, `gpt-6-luna`), **Structured Outputs** (`json_schema`, `strict: true`), **Vector Stores + `file_search`** | [`convex/openai.ts`](./convex/openai.ts), [`src/components/AskJuniperPanel.tsx`](./src/components/AskJuniperPanel.tsx), [`src/routes/library.tsx`](./src/routes/library.tsx), [`src/routes/lectures.$lectureId.tsx`](./src/routes/lectures.$lectureId.tsx) | Automatically generates lecture summaries, topic tags, and **timestamped exam/coursework hints** after every sync. Index all transcripts + PDFs into an OpenAI Vector Store and use **Ask Juniper** to get answers with clickable `[MM:SS]` Panopto citations. |
+| **1. ChatGPT Dots** | **Remote MCP Server** (`Streamable HTTP`), **Apps SDK Widgets** (`text/html+skybridge`), **MCP Events (SEP-3415)** | [`convex/http.ts`](./convex/http.ts), [`convex/mcp.ts`](./convex/mcp.ts), [`convex/mcpProtocol.ts`](./convex/mcpProtocol.ts), [`src/routes/c.sync.tsx`](./src/routes/c.sync.tsx) | Connect your always-on **ChatGPT Dot** directly to Juniper (`/mcp`). Read modules, transcripts, grades, & deadlines with inline M3 widgets; let your Dot write study notes (`save_study_note`) and revision milestones (`create_custom_deadline`) back into Juniper; wake your Dot automatically when new lectures, notices, grades, or 48h deadlines arrive. |
+| **2. Grounded Study Intelligence** | **Responses API** (`gpt-6.2-sol`, `gpt-6-luna`), **Structured Outputs** (`json_schema`, `strict: true`), **Vector Stores + `file_search`** | [`convex/openai.ts`](./convex/openai.ts), [`src/components/AskJuniperPanel.tsx`](./src/components/AskJuniperPanel.tsx), [`src/routes/c.library.tsx`](./src/routes/c.library.tsx), [`src/routes/c.lectures.$lectureId.tsx`](./src/routes/c.lectures.$lectureId.tsx) | Automatically generates lecture summaries, topic tags, and **timestamped exam/coursework hints** after every sync. Index all transcripts + PDFs into an OpenAI Vector Store and use **Ask Juniper** to get answers with clickable `[MM:SS]` Panopto citations. |
 | **3. Live Voice Viva Coach** | **Realtime API** (`gpt-realtime-2.1`) over **WebRTC** (`/v1/realtime/client_secrets` + `/v1/realtime/calls`) | [`convex/realtime.ts`](./convex/realtime.ts), [`src/components/VivaCoachModal.tsx`](./src/components/VivaCoachModal.tsx) | Click **Practice Viva** on any lecture or module for an interruptible spoken oral exam grounded in what your lecturer actually taught. Struggled concepts are logged live via `log_weak_topic` tool calling and can be appended straight to your lecture notes. |
 | **4. Multi-Agent Revision Architect** | **OpenAI Agents SDK** (`@openai/agents` + `zod`) | [`convex/agents.ts`](./convex/agents.ts), [`convex/revisionPlans.ts`](./convex/revisionPlans.ts), [`src/components/RevisionPlannerCard.tsx`](./src/components/RevisionPlannerCard.tsx) | Runs a 3-agent pipeline (**DeadlineTriageAgent → LectureGapAgent → RevisionArchitectAgent**) over your real deadlines, grade averages, and lecture transcripts to generate a chronological study schedule — with one-click commit into Juniper Planner. |
 
@@ -98,7 +100,7 @@ npx convex dev --once
 npm run dev
 ```
 
-Open **`http://localhost:3000`** and click **Load demo data** to populate realistic University of Leeds modules, timestamped Panopto transcripts, slides, announcements, and deadlines.
+Open **`http://localhost:3000`** for the public project overview, or **`http://localhost:3000/c`** and click **Load demo data** to populate realistic University of Leeds modules, timestamped Panopto transcripts, slides, announcements, and deadlines.
 
 ---
 
@@ -156,20 +158,20 @@ npx convex env set JUNIPER_MCP_TOKEN "$(openssl rand -hex 24)"
 *(Optional: override default models anytime with `OPENAI_MODEL`, `OPENAI_FAST_MODEL`, `OPENAI_REASONING_MODEL`, `OPENAI_REALTIME_MODEL`, or `OPENAI_REALTIME_VOICE` — see [Environment Variables](#environment-variables-reference).)*
 
 #### 2. Connect Juniper to Your ChatGPT Dot
-1. Open Juniper → **Sync & Dots (`/sync`)** and copy your **Streamable HTTP MCP URL**:
+1. Open Juniper → **Sync & Dots (`/c/sync`)** and copy your **Streamable HTTP MCP URL**:
    ```text
    https://<your-deployment>.convex.site/mcp?token=<JUNIPER_MCP_TOKEN>
    ```
 2. In **ChatGPT**, go to **Settings → Apps & Connectors**, enable **Developer Mode**, click **Add Custom MCP Server**, and paste your `/mcp` URL.
-3. Create a new **ChatGPT Dot** (e.g., *"Juniper Leeds Study Coach"*), attach your Juniper MCP server, and paste the ready-to-use **Juniper Dot Prompt** from the **Copy Juniper Dot Prompt** button on `/sync`.
-4. Test it live: click any **Emit Live MCP Event** button on `/sync`, or ask your Dot *"Check my upcoming deadlines in Juniper and add a revision note to my latest lecture."*
+3. Create a new **ChatGPT Dot** (e.g., *"Juniper Leeds Study Coach"*), attach your Juniper MCP server, and paste the ready-to-use **Juniper Dot Prompt** from the **Copy Juniper Dot Prompt** button on `/c/sync`.
+4. Test it live: click any **Emit Live MCP Event** button on `/c/sync`, or ask your Dot *"Check my upcoming deadlines in Juniper and add a revision note to my latest lecture."*
 
 > Read the complete walkthrough (Apps SDK Skybridge widgets, OAuth 2.1 vs Bearer/query auth, SEP-3415 webhook signing, and `curl` verification) in **[`docs/CHATGPT_DOTS_SETUP.md`](./docs/CHATGPT_DOTS_SETUP.md)**.
 
 #### 3. Use Layers 2, 3 & 4 in the Web App
-- **Library (`/library`):** Click **Index for File Search** to upload transcripts & PDFs to your OpenAI Vector Store, then ask questions in **Ask Juniper**.
-- **Any Lecture (`/lectures/:id`):** Click **AI Enrich** for structured summaries + timestamped exam hints, or **Practice Viva** for a live WebRTC voice oral exam.
-- **Planner (`/planner`):** Click **Generate plan** in the **Multi-Agent Revision Architect** (`@openai/agents`) and **Add sessions to Planner**.
+- **Library (`/c/library`):** Click **Index for File Search** to upload transcripts & PDFs to your OpenAI Vector Store, then ask questions in **Ask Juniper**.
+- **Any Lecture (`/c/lectures/:id`):** Click **AI Enrich** for structured summaries + timestamped exam hints, or **Practice Viva** for a live WebRTC voice oral exam.
+- **Planner (`/c/planner`):** Click **Generate plan** in the **Multi-Agent Revision Architect** (`@openai/agents`) and **Add sessions to Planner**.
 
 ---
 

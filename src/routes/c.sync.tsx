@@ -31,7 +31,7 @@ import { buildJuniperDotPrompt, JUNIPER_MCP_EVENTS, JUNIPER_MCP_TOOLS } from '@c
 import { useSessionToken } from '~/components/AuthGate'
 import { formatDateTimeShort } from '~/lib/format'
 
-export const Route = createFileRoute('/sync')({
+export const Route = createFileRoute('/c/sync')({
   component: SyncHubPage,
 })
 

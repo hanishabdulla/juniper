@@ -1,7 +1,8 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useMutation } from 'convex/react'
-import { Eye, EyeOff, Lock, Moon, Sprout, Sun } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Lock, Moon, Sprout, Sun } from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -199,9 +200,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
             </button>
           </form>
 
-          <p className="text-[11px] text-center text-[var(--md-on-surface-variant)]">
-            Sessions stay signed in on this browser for 30 days.
-          </p>
+          <div className="flex items-center justify-between text-[11px] text-[var(--md-on-surface-variant)] pt-1">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 text-[var(--md-primary)] hover:underline font-medium"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Project overview</span>
+            </Link>
+            <span>Sessions stay signed in for 30 days.</span>
+          </div>
         </div>
       </div>
     )

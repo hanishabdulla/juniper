@@ -166,7 +166,7 @@ export function AskJuniperPanel({
                       </div>
                       {c.lectureId && (
                         <Link
-                          to="/lectures/$lectureId"
+                          to="/c/lectures/$lectureId"
                           params={{ lectureId: c.lectureId }}
                           className="text-[11px] text-[var(--md-primary)] hover:underline inline-flex items-center gap-0.5"
                         >

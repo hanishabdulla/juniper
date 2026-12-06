@@ -20,7 +20,7 @@ import { RevisionPlannerCard } from '~/components/RevisionPlannerCard'
 import { formatDateTimeShort, formatRelativeDue } from '~/lib/format'
 import { parseIcalDeadlines } from '~/lib/parsers'
 
-export const Route = createFileRoute('/planner')({
+export const Route = createFileRoute('/c/planner')({
   component: PlannerPage,
 })
 

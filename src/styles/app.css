@@ -524,3 +524,22 @@ mark.transcript-hit {
 .j-table-row:hover {
   background-color: var(--j-row-hover);
 }
+
+/* Public editorial showcase typography & subtle botanical paper washes */
+.font-editorial {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.022em;
+}
+
+.j-hero-wash {
+  background:
+    radial-gradient(65% 55% at 15% 5%, color-mix(in srgb, var(--md-primary-container) 55%, transparent), transparent 68%),
+    radial-gradient(55% 48% at 88% 12%, color-mix(in srgb, var(--md-tertiary-container) 50%, transparent), transparent 65%),
+    var(--md-surface);
+}
+:root.dark .j-hero-wash {
+  background:
+    radial-gradient(55% 45% at 18% 4%, rgb(105 211 164 / 0.11), transparent 65%),
+    radial-gradient(50% 42% at 86% 10%, rgb(153 194 237 / 0.09), transparent 62%),
+    var(--md-surface);
+}

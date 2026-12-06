@@ -36,7 +36,7 @@ import {
   formatRelativeDue,
 } from '~/lib/format'
 
-export const Route = createFileRoute('/modules/$moduleId')({
+export const Route = createFileRoute('/c/modules/$moduleId')({
   component: ModuleDetailPage,
 })
 
@@ -87,7 +87,7 @@ function ModuleDetailPage() {
     return (
       <div className="md-card p-10 text-center space-y-3">
         <h1 className="font-display text-2xl font-semibold">Module not found</h1>
-        <Link to="/" className="md-btn-text px-4 py-2 text-sm inline-flex">
+        <Link to="/c" className="md-btn-text px-4 py-2 text-sm inline-flex">
           ← Back to Home
         </Link>
       </div>
@@ -98,7 +98,7 @@ function ModuleDetailPage() {
     <div className="space-y-6">
       <div>
         <Link
-          to="/"
+          to="/c"
           className="md-btn-text px-3 py-1.5 -ml-3 text-xs inline-flex items-center gap-1.5 mb-3"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -260,7 +260,7 @@ function ModuleDetailPage() {
               return (
                 <Link
                   key={lec._id}
-                  to="/lectures/$lectureId"
+                  to="/c/lectures/$lectureId"
                   params={{ lectureId: lec._id }}
                   className="block p-4 sm:p-5 rounded-[18px] bg-[var(--md-surface-container-lowest)]/75 hover:bg-[var(--md-surface-container-lowest)] transition-colors group"
                 >

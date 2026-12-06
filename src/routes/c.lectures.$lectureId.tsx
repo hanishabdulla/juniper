@@ -33,7 +33,7 @@ import {
 } from '~/lib/format'
 import { parseTranscript } from '~/lib/parsers'
 
-export const Route = createFileRoute('/lectures/$lectureId')({
+export const Route = createFileRoute('/c/lectures/$lectureId')({
   component: LectureReaderPage,
 })
 
@@ -153,7 +153,7 @@ function LectureReaderPage() {
     return (
       <div className="md-card p-10 text-center space-y-3">
         <h1 className="font-display text-2xl font-semibold">Lecture not found</h1>
-        <Link to="/" className="md-btn-text px-4 py-2 text-sm inline-flex">
+        <Link to="/c" className="md-btn-text px-4 py-2 text-sm inline-flex">
           ← Back to Home
         </Link>
       </div>
@@ -166,7 +166,7 @@ function LectureReaderPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {lecture.module ? (
           <Link
-            to="/modules/$moduleId"
+            to="/c/modules/$moduleId"
             params={{ moduleId: lecture.module._id }}
             className="md-btn-text px-3 py-1.5 -ml-3 text-xs inline-flex items-center gap-1.5"
           >
@@ -177,7 +177,7 @@ function LectureReaderPage() {
           </Link>
         ) : (
           <Link
-            to="/"
+            to="/c"
             className="md-btn-text px-3 py-1.5 -ml-3 text-xs inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" />

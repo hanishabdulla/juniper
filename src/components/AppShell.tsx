@@ -40,24 +40,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const lastRun = runs?.[0]
 
   const navItems: Array<{
-    to: '/' | '/planner' | '/grades' | '/library' | '/sync'
+    to: '/c' | '/c/planner' | '/c/grades' | '/c/library' | '/c/sync'
     label: string
     shortLabel: string
     icon: typeof Home
     exact?: boolean
   }> = [
-    { to: '/', label: 'Home', shortLabel: 'Home', icon: Home, exact: true },
-    { to: '/planner', label: 'Planner', shortLabel: 'Planner', icon: CalendarClock },
-    { to: '/grades', label: 'Grades', shortLabel: 'Grades', icon: GraduationCap },
-    { to: '/library', label: 'Library', shortLabel: 'Library', icon: FolderSearch },
-    { to: '/sync', label: 'Sync & Dots', shortLabel: 'Dots', icon: RefreshCw },
+    { to: '/c', label: 'Home', shortLabel: 'Home', icon: Home, exact: true },
+    { to: '/c/planner', label: 'Planner', shortLabel: 'Planner', icon: CalendarClock },
+    { to: '/c/grades', label: 'Grades', shortLabel: 'Grades', icon: GraduationCap },
+    { to: '/c/library', label: 'Library', shortLabel: 'Library', icon: FolderSearch },
+    { to: '/c/sync', label: 'Sync & Dots', shortLabel: 'Dots', icon: RefreshCw },
   ]
 
   const drawerContent = (
     <div className="flex flex-col h-full px-3 py-4">
       {/* App brand header */}
       <div className="px-3 pb-4 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3 group">
+        <Link to="/c" className="flex items-center gap-3 group">
           <div className="w-10 h-10 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center transition-transform group-hover:scale-105">
             <Sprout className="w-5 h-5" />
           </div>
@@ -157,11 +157,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         {modules && modules.length > 0 ? (
           <div className="space-y-1">
             {modules.map((mod) => {
-              const active = pathname === `/modules/${mod._id}`
+              const active = pathname === `/c/modules/${mod._id}`
               return (
                 <Link
                   key={mod._id}
-                  to="/modules/$moduleId"
+                  to="/c/modules/$moduleId"
                   params={{ moduleId: mod._id }}
                   onClick={() => setDrawerOpen(false)}
                   className={`flex items-center justify-between gap-2 h-11 px-4 rounded-full text-[13.5px] transition-colors ${
@@ -200,7 +200,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Sync Status Pill Card + Lock Button */}
       <div className="pt-3 flex items-center gap-2">
         <Link
-          to="/sync"
+          to="/c/sync"
           onClick={() => setDrawerOpen(false)}
           className="flex-1 min-w-0 flex items-center justify-between px-4 py-3 rounded-[20px] bg-[var(--md-surface-container)] hover:bg-[var(--md-surface-container-high)] transition-colors"
         >

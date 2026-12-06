@@ -25,7 +25,7 @@ import {
   formatTimestamp,
 } from '~/lib/format'
 
-export const Route = createFileRoute('/library')({
+export const Route = createFileRoute('/c/library')({
   component: LibraryPage,
 })
 
@@ -177,7 +177,7 @@ function LibraryPage() {
                 (lectureHits ?? []).map((hit) => (
                   <Link
                     key={hit._id}
-                    to="/lectures/$lectureId"
+                    to="/c/lectures/$lectureId"
                     params={{ lectureId: hit._id }}
                     className="block p-4 sm:p-5 rounded-[18px] bg-[var(--md-surface-container-lowest)]/85 hover:bg-[var(--md-surface-container-lowest)] transition-colors group"
                   >
@@ -299,7 +299,7 @@ function LibraryPage() {
                 (allLectures ?? []).map((lec) => (
                   <Link
                     key={lec._id}
-                    to="/lectures/$lectureId"
+                    to="/c/lectures/$lectureId"
                     params={{ lectureId: lec._id }}
                     className="block p-4 sm:p-5 rounded-[18px] bg-[var(--md-surface-container-lowest)]/80 hover:bg-[var(--md-surface-container-lowest)] transition-colors group"
                   >

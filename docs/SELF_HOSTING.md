@@ -41,7 +41,7 @@ This guide covers running Juniper as your private, always-on academic workspace 
    - `VITE_CONVEX_SITE_URL=https://<prod-slug>.convex.site`
    - *(Optional)* `VITE_UNIVERSITY_NAME=University of Leeds`
    - *(Optional)* `VITE_UNIVERSITY_SHORT=Leeds · Minerva`
-5. Deploy! Visit your Vercel URL and sign in with `JUNIPER_PASSWORD`.
+5. Deploy! Visit `/` for the public open-source showcase & setup page, and `/c` to sign in to your password-protected personal workspace with `JUNIPER_PASSWORD`.
 
 ---
 
@@ -72,7 +72,7 @@ If you don't own a Raspberry Pi or VPS:
    ```bash
    npx convex env set --prod KERNEL_API_KEY "your_kernel_api_key"
    ```
-3. Open Juniper → **Sync & Dots (`/sync`)**, click **Open Cloud Browser**, sign in to Minerva & Panopto inside the live view, and click **Save profile**.
+3. Open Juniper → **Sync & Dots (`/c/sync`)**, click **Open Cloud Browser**, sign in to Minerva & Panopto inside the live view, and click **Save profile**.
 4. Toggle **Daily 07:30 UTC** on — Convex's cron job ([`convex/crons.ts`](../convex/crons.ts)) will run daily automatically.
 
 ### Option C — macOS Laptop (`launchd`)

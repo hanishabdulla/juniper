@@ -70,7 +70,7 @@ Juniper will automatically advertise your issuer at `/.well-known/oauth-protecte
 
 ## 4. Create Your Always-On "Juniper Study Dot"
 
-Open **ChatGPT Dots**, create a new Dot (e.g., **Juniper Study Coach**), enable the **Juniper** connector (plus Google Calendar / Notion / Slack if desired), and paste this system prompt (also available with your exact URL via the **Copy Juniper Dot Prompt** button on `/sync`):
+Open **ChatGPT Dots**, create a new Dot (e.g., **Juniper Study Coach**), enable the **Juniper** connector (plus Google Calendar / Notion / Slack if desired), and paste this system prompt (also available with your exact URL via the **Copy Juniper Dot Prompt** button on `/c/sync`):
 
 ```text
 You are my proactive University academic assistant connected to Juniper via MCP.
@@ -120,7 +120,7 @@ If a subscriber supplies a signing secret during `events/subscribe` (or you set 
 - `X-MCP-Signature: sha256=<hmac-sha256-hex>`
 
 ### Testing Events Live (Demo Mode)
-Open **Sync & Dots (`/sync`)** in Juniper:
+Open **Sync & Dots (`/c/sync`)** in Juniper:
 1. Add a Webhook or Poll subscription (or let your Dot call `events/subscribe`).
 2. Click any button under **Emit Live MCP Event to Subscribed Dots** (`lecture.synced`, `announcement.posted`, `deadline.due_soon`, `grade.released`).
 3. Watch the event appear in the **Recent MCP Event Log** and wake up your subscriber immediately.

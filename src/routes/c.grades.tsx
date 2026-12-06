@@ -6,7 +6,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { api } from '@convex/_generated/api'
 import { useSessionToken } from '~/components/AuthGate'
 
-export const Route = createFileRoute('/grades')({
+export const Route = createFileRoute('/c/grades')({
   component: GradesPage,
 })
 
