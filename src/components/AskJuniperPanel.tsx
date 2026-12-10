@@ -6,6 +6,7 @@ import { api } from '@convex/_generated/api'
 import type { Id } from '@convex/_generated/dataModel'
 import type { AskJuniperResult } from '@convex/openai'
 import { useSessionToken } from '~/components/AuthGate'
+import { MarkdownContent } from '~/components/MarkdownContent'
 
 const DEFAULT_PROMPTS = [
   'What exam hints did lecturers mention recently?',
@@ -135,9 +136,10 @@ export function AskJuniperPanel({
 
       {result && (
         <div className="space-y-3.5 pt-1">
-          <div className="p-4 rounded-2xl bg-[var(--md-surface-container-lowest)] text-sm leading-relaxed text-[var(--md-on-surface)] whitespace-pre-line">
-            {result.answer}
-          </div>
+          <MarkdownContent
+            content={result.answer}
+            className="p-4 rounded-2xl bg-[var(--md-surface-container-lowest)] text-sm text-[var(--md-on-surface)]"
+          />
 
           {result.citations.length > 0 && (
             <div className="space-y-1.5">
